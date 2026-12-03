@@ -66,6 +66,11 @@ service cloud.firestore {
         allow delete: if masterAdmin();
       }
     }
+    match /templates/n1_pf {
+      allow read: if admin() || (activeUser() && request.auth.token.n1_pf == true);
+      allow create, update: if admin() && validBackup(request.resource.data);
+      allow delete: if masterAdmin();
+    }
     match /templates/{documentId} {
       allow read: if activeUser() && documentId == 'default_scripts';
       allow create, update: if admin() && documentId == 'default_scripts' && validBackup(request.resource.data);

@@ -4540,6 +4540,11 @@ mark.custom-keyword-highlight:hover {
             align-self: start;
             border-radius: 6px;
         }
+        body:not(.session-ready) > :not(#loginGate):not(script) { display: none !important; }
+        body.session-ready > #loginGate { display: none; }
+        #loginGate { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+        #loginGate section { width: min(100%, 420px); padding: 24px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--tab-bg); }
+        #loginGate .login-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 </style>
 
 
@@ -4550,13 +4555,23 @@ mark.custom-keyword-highlight:hover {
 
 </head>
 <body class="theme-dark">
+    <main id="loginGate">
+        <section aria-labelledby="loginGateTitle">
+            <h1 id="loginGateTitle">Central de Scripts</h1>
+            <p id="loginGateMessage" role="status" data-i18n="account.required">Entre na sua conta para abrir a Central de Scripts.</p>
+            <div class="login-actions">
+                <button type="button" class="io-btn" data-i18n="account.google" onclick="loginWithGoogle()">Entrar com Google</button>
+                <button type="button" class="io-btn" data-i18n="account.microsoft" onclick="loginWithMicrosoft()">Entrar com Microsoft</button>
+            </div>
+        </section>
+    </main>
 
     <!-- 1. BARRA LATERAL EXPANSIVA ESTILO APPLE HIG (MACOS / IPADOS) -->
     <aside class="apple-sidebar" id="appleSidebar" role="navigation" aria-label="Barra Lateral de Navegação e Ferramentas">
         <!-- Grupo Superior: Marca e Módulos Principais -->
         <div class="sidebar-group sidebar-top">
             <div class="sidebar-top-bar">
-                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.3.0 - Clique para ver o Histórico e Novidades">
+                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.4.0 - Clique para ver o Histórico e Novidades">
                     <svg class="header-logo-icon" width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="border-radius:8px; box-shadow:0 2px 8px rgba(0,122,255,0.35); flex-shrink:0;">
                         <defs>
                             <linearGradient id="appleLogoGradSidebar" x1="0" y1="0" x2="1" y2="1">
@@ -4571,7 +4586,7 @@ mark.custom-keyword-highlight:hover {
                     </svg>
                     <div class="sidebar-brand-info">
                         <span class="sidebar-brand-title">Central de Scripts</span>
-                        <span class="sidebar-brand-badge">v3.3.0</span>
+                        <span class="sidebar-brand-badge">v3.4.0</span>
                     </div>
                 </div>
                 <button type="button" class="sidebar-collapse-toggle-btn" id="sidebarCollapseToggleBtn" onclick="toggleSidebarCollapse()" title="Recolher Barra Lateral (Ctrl+B)" aria-label="Recolher Barra Lateral">
@@ -4840,7 +4855,25 @@ mark.custom-keyword-highlight:hover {
             return String(str).replace(/([ #;&,.+*~':"!^$\[\]()=>|\/@])/g, '\\$1');
         }
 
-        const APP_VERSION = '3.3.0';
+        let accountStoragePrefix = '';
+        const appStorage = {
+            getItem(key) { return window.localStorage.getItem(this.keyFor(key)); },
+            setItem(key, value) { window.localStorage.setItem(this.keyFor(key), value); },
+            removeItem(key) { window.localStorage.removeItem(this.keyFor(key)); },
+            keyFor(key) {
+                return key === 'scripts_firebase_config_v1' ? key : accountStoragePrefix + key;
+            }
+        };
+
+        function openAccountStorage(uid) {
+            const storage = window.localStorage;
+            const key = 'central_legacy_storage_owner';
+            const owner = storage.getItem(key);
+            if (!owner) storage.setItem(key, uid);
+            accountStoragePrefix = owner && owner !== uid ? 'central_account_' + uid + ':' : '';
+        }
+
+        const APP_VERSION = '3.4.0';
         // Localize application dialogs without changing browser APIs or user data.
         function appMessage(message) {
             return window.translateAppMessage ? window.translateAppMessage(message) : message;
@@ -6015,7 +6048,7 @@ mark.custom-keyword-highlight:hover {
         function getWorkspaces() {
             let recoveryData = null;
             try {
-                const rawMain = localStorage.getItem(STORAGE_KEY);
+                const rawMain = appStorage.getItem(STORAGE_KEY);
                 if (rawMain) {
                     const parsedMain = JSON.parse(rawMain);
                     if (isValidData(parsedMain)) recoveryData = normalizeData(parsedMain);
@@ -6027,7 +6060,7 @@ mark.custom-keyword-highlight:hover {
             }
 
             try {
-                const raw = localStorage.getItem(WORKSPACES_STORAGE_KEY);
+                const raw = appStorage.getItem(WORKSPACES_STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed) && parsed.length > 0) {
@@ -6057,7 +6090,7 @@ mark.custom-keyword-highlight:hover {
                             };
                         });
                         if (JSON.stringify(repaired) !== JSON.stringify(parsed)) {
-                            try { localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(repaired)); }
+                            try { appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(repaired)); }
                             catch (err) { console.warn('Não foi possível persistir a recuperação das áreas de trabalho:', err); }
                         }
                         return repaired;
@@ -6069,7 +6102,7 @@ mark.custom-keyword-highlight:hover {
 
             let existingTabOrder = [];
             try {
-                const rawOrder = localStorage.getItem(TAB_ORDER_KEY);
+                const rawOrder = appStorage.getItem(TAB_ORDER_KEY);
                 if (rawOrder) existingTabOrder = JSON.parse(rawOrder);
             } catch (e) {}
             if (!Array.isArray(existingTabOrder) || existingTabOrder.length === 0) {
@@ -6086,9 +6119,9 @@ mark.custom-keyword-highlight:hover {
             };
             const initialWorkspaces = [defaultWs];
             try {
-                localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(initialWorkspaces));
-                if (!localStorage.getItem(ACTIVE_WORKSPACE_KEY)) {
-                    localStorage.setItem(ACTIVE_WORKSPACE_KEY, DEFAULT_WORKSPACE_ID);
+                appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(initialWorkspaces));
+                if (!appStorage.getItem(ACTIVE_WORKSPACE_KEY)) {
+                    appStorage.setItem(ACTIVE_WORKSPACE_KEY, DEFAULT_WORKSPACE_ID);
                 }
             } catch (e) {
                 console.warn('Não foi possível persistir a área de trabalho recuperada:', e);
@@ -6099,7 +6132,7 @@ mark.custom-keyword-highlight:hover {
         function setWorkspaces(workspaces, skipCloudSync = false) {
             if (!Array.isArray(workspaces) || workspaces.length === 0) return;
             try {
-                localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(workspaces));
+                appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(workspaces));
                 markLocalChange();
                 if (!skipCloudSync && typeof syncToCloudDebounced === 'function') {
                     syncToCloudDebounced();
@@ -6111,7 +6144,7 @@ mark.custom-keyword-highlight:hover {
 
         function getActiveWorkspaceId() {
             try {
-                const id = localStorage.getItem(ACTIVE_WORKSPACE_KEY);
+                const id = appStorage.getItem(ACTIVE_WORKSPACE_KEY);
                 if (id) return id;
             } catch (e) {}
             return DEFAULT_WORKSPACE_ID;
@@ -6123,7 +6156,7 @@ mark.custom-keyword-highlight:hover {
             let active = workspaces.find(w => w.id === activeId);
             if (!active) {
                 active = workspaces[0];
-                try { localStorage.setItem(ACTIVE_WORKSPACE_KEY, active.id); } catch (e) {}
+                try { appStorage.setItem(ACTIVE_WORKSPACE_KEY, active.id); } catch (e) {}
             }
             return active;
         }
@@ -6215,9 +6248,9 @@ mark.custom-keyword-highlight:hover {
 
             if (wasActive) {
                 const nextActive = workspaces[0];
-                localStorage.setItem(ACTIVE_WORKSPACE_KEY, nextActive.id);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(nextActive.data));
-                localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(nextActive.tabOrder));
+                appStorage.setItem(ACTIVE_WORKSPACE_KEY, nextActive.id);
+                appStorage.setItem(STORAGE_KEY, JSON.stringify(nextActive.data));
+                appStorage.setItem(TAB_ORDER_KEY, JSON.stringify(nextActive.tabOrder));
             }
             return { success: true };
         }
@@ -6319,7 +6352,7 @@ mark.custom-keyword-highlight:hover {
 
         function isSidebarCollapsed() {
             try {
-                return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+                return appStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
             } catch (e) {
                 return false;
             }
@@ -6344,7 +6377,7 @@ mark.custom-keyword-highlight:hover {
                 }
             }
             try {
-                localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? 'true' : 'false');
+                appStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? 'true' : 'false');
             } catch (e) {}
         }
 
@@ -6638,8 +6671,8 @@ mark.custom-keyword-highlight:hover {
             // 6. Atualiza o STORAGE_KEY caso a origem seja a ativa
             if (sourceWsId === getActiveWorkspaceId()) {
                 try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(srcWs.data));
-                    localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(srcWs.tabOrder));
+                    appStorage.setItem(STORAGE_KEY, JSON.stringify(srcWs.data));
+                    appStorage.setItem(TAB_ORDER_KEY, JSON.stringify(srcWs.tabOrder));
                 } catch (e) {}
 
                 // Se a aba movida era a ativa, troca para a primeira aba restante
@@ -6647,7 +6680,7 @@ mark.custom-keyword-highlight:hover {
                     currentActiveTabId = (srcWs.tabOrder && srcWs.tabOrder[0]) || Object.keys(srcWs.data)[0];
                     lastActiveScriptTabId = currentActiveTabId;
                     try {
-                        localStorage.setItem(ACTIVE_TAB_KEY, currentActiveTabId);
+                        appStorage.setItem(ACTIVE_TAB_KEY, currentActiveTabId);
                     } catch (e) {}
                 }
             }
@@ -6673,7 +6706,7 @@ mark.custom-keyword-highlight:hover {
 
             // 2. Atualiza o ID ativo
             try {
-                localStorage.setItem(ACTIVE_WORKSPACE_KEY, targetWsId);
+                appStorage.setItem(ACTIVE_WORKSPACE_KEY, targetWsId);
             } catch (e) {}
 
             // 3. Atualiza a aba ativa para a primeira aba da nova área
@@ -6683,7 +6716,7 @@ mark.custom-keyword-highlight:hover {
                 const order = getSavedTabOrder(newWs.data);
                 currentActiveTabId = (order && order[0]) || Object.keys(newWs.data)[0] || 'tab_leo';
                 lastActiveScriptTabId = currentActiveTabId;
-                try { localStorage.setItem(ACTIVE_TAB_KEY, currentActiveTabId); } catch (e) {}
+                try { appStorage.setItem(ACTIVE_TAB_KEY, currentActiveTabId); } catch (e) {}
             }
 
             // 4. Re-renderiza a lista da sidebar e os dados da aplicação
@@ -7024,8 +7057,8 @@ mark.custom-keyword-highlight:hover {
             setWorkspaces(workspaces);
 
             if (wsId === getActiveWorkspaceId()) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(ws.data));
-                localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(ws.tabOrder));
+                appStorage.setItem(STORAGE_KEY, JSON.stringify(ws.data));
+                appStorage.setItem(TAB_ORDER_KEY, JSON.stringify(ws.tabOrder));
             }
 
             renderWorkspacesList();
@@ -7089,12 +7122,12 @@ mark.custom-keyword-highlight:hover {
 
         function getOrCreateDeviceId() {
             try {
-                let id = localStorage.getItem(DEVICE_ID_KEY);
+                let id = appStorage.getItem(DEVICE_ID_KEY);
                 if (!id) {
                     id = (typeof crypto !== 'undefined' && crypto.randomUUID)
                         ? crypto.randomUUID()
                         : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
-                    localStorage.setItem(DEVICE_ID_KEY, id);
+                    appStorage.setItem(DEVICE_ID_KEY, id);
                 }
                 return id;
             } catch(e) {
@@ -7119,16 +7152,16 @@ mark.custom-keyword-highlight:hover {
                 tabOrder: getSavedTabOrder(scripts),
                 customDefaults: getCustomDefaults(),
                 clients: getClientsData(),
-                scratchpad: localStorage.getItem(SCRATCHPAD_KEY) || '',
+                scratchpad: appStorage.getItem(SCRATCHPAD_KEY) || '',
                 trash: typeof getTrashItems === 'function' ? getTrashItems() : [],
                 customKeywords: typeof getCustomKeywords === 'function' ? getCustomKeywords() : [],
                 keywordsEnabled: typeof isKeywordsEnabled === 'function' ? isKeywordsEnabled() : true,
                 soundConfig: typeof getSoundConfig === 'function' ? getSoundConfig() : null,
                 settings: {
-                    theme: localStorage.getItem(THEME_KEY) || 'dark',
-                    layout: localStorage.getItem(LAYOUT_KEY) || 'grid',
-                    scale: parseFloat(localStorage.getItem(SCALE_KEY)) || 1,
-                    activeTabId: currentActiveTabId || localStorage.getItem(ACTIVE_TAB_KEY) || '',
+                    theme: appStorage.getItem(THEME_KEY) || 'dark',
+                    layout: appStorage.getItem(LAYOUT_KEY) || 'grid',
+                    scale: parseFloat(appStorage.getItem(SCALE_KEY)) || 1,
+                    activeTabId: currentActiveTabId || appStorage.getItem(ACTIVE_TAB_KEY) || '',
                     activeWorkspaceId: activeWorkspaceId,
                     alarmConfig: getAlarmConfig()
                 }
@@ -7138,7 +7171,7 @@ mark.custom-keyword-highlight:hover {
         let currentActiveTabId = null;
         function markLocalChange() {
             localRevision++;
-            try { localStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(Date.now())); } catch (e) {}
+            try { appStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(Date.now())); } catch (e) {}
         }
 
         function getSavedTabOrder(data) {
@@ -7148,7 +7181,7 @@ mark.custom-keyword-highlight:hover {
             let savedOrder = activeWs ? activeWs.tabOrder : [];
             if (!Array.isArray(savedOrder) || savedOrder.length === 0) {
                 try {
-                    const raw = localStorage.getItem(TAB_ORDER_KEY);
+                    const raw = appStorage.getItem(TAB_ORDER_KEY);
                     if (raw) savedOrder = JSON.parse(raw);
                 } catch (e) {}
             }
@@ -7175,7 +7208,7 @@ mark.custom-keyword-highlight:hover {
                     workspaces[idx].tabOrder = orderArray;
                     setWorkspaces(workspaces);
                 }
-                localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(orderArray));
+                appStorage.setItem(TAB_ORDER_KEY, JSON.stringify(orderArray));
                 markLocalChange();
             } catch (e) {}
         }
@@ -7202,24 +7235,24 @@ mark.custom-keyword-highlight:hover {
 
         function getCustomDefaults() {
             try {
-                const saved = localStorage.getItem(VARS_KEY);
+                const saved = appStorage.getItem(VARS_KEY);
                 return saved ? JSON.parse(saved) : {};
             } catch (e) { return {}; }
         }
 
         function setCustomDefaults(vals) {
-            try { localStorage.setItem(VARS_KEY, JSON.stringify(vals)); } catch (e) {}
+            try { appStorage.setItem(VARS_KEY, JSON.stringify(vals)); } catch (e) {}
         }
 
         function getClientsData() {
             try {
-                const saved = localStorage.getItem(CLIENTS_KEY);
+                const saved = appStorage.getItem(CLIENTS_KEY);
                 return saved ? JSON.parse(saved) : [];
             } catch (e) { return []; }
         }
 
         function setClientsData(arr) {
-            try { localStorage.setItem(CLIENTS_KEY, JSON.stringify(arr)); } catch (e) {}
+            try { appStorage.setItem(CLIENTS_KEY, JSON.stringify(arr)); } catch (e) {}
         }
 
         function isValidData(d) {
@@ -7285,7 +7318,7 @@ mark.custom-keyword-highlight:hover {
             } catch (e) {}
             if (!data) {
                 try {
-                    const saved = localStorage.getItem(STORAGE_KEY);
+                    const saved = appStorage.getItem(STORAGE_KEY);
                     if (saved) {
                         const parsed = JSON.parse(saved);
                         if (isValidData(parsed)) data = parsed;
@@ -7313,7 +7346,7 @@ mark.custom-keyword-highlight:hover {
                     }
                     setWorkspaces(workspaces);
                 }
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+                appStorage.setItem(STORAGE_KEY, JSON.stringify(d));
             }
             catch (e) { appAlert('Não foi possível salvar no navegador. Exporte um backup.'); }
         }
@@ -7331,7 +7364,7 @@ mark.custom-keyword-highlight:hover {
 
         function getRecentCopies() {
             try {
-                const raw = localStorage.getItem(RECENTS_KEY);
+                const raw = appStorage.getItem(RECENTS_KEY);
                 return raw ? JSON.parse(raw) : [];
             } catch (e) { return []; }
         }
@@ -7343,7 +7376,7 @@ mark.custom-keyword-highlight:hover {
                 recents = recents.filter(item => item !== text);
                 recents.unshift(text);
                 if (recents.length > 10) recents = recents.slice(0, 10);
-                localStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
+                appStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
             } catch (e) {}
         }
 
@@ -7652,7 +7685,7 @@ mark.custom-keyword-highlight:hover {
 
                 setWorkspaces(workspacesList);
                 if (targetWsId === currentWsId) {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(targetWs.data));
+                    appStorage.setItem(STORAGE_KEY, JSON.stringify(targetWs.data));
                 }
                 markLocalChange();
                 loadAppData();
@@ -7860,7 +7893,14 @@ mark.custom-keyword-highlight:hover {
                     <div class="vm-body" style="padding: 16px 20px; overflow-y: auto;">
                         
                         <div class="changelog-version-card" style="border-color:#22c55e;">
-                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.330">📋 Versão 3.3.0</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">02/12/2026</span></div>
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.340">📋 Versão 3.4.0</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
+                            <ul class="changelog-list">
+                                <li data-i18n="release.access340">A Central exige login com uma conta ativa e separa os dados do navegador por conta.</li>
+                                <li data-i18n="release.n1Defaults340">Contas autorizadas podem adicionar padrões privados N1 PF preservando as áreas existentes.</li>
+                            </ul>
+                        </div>
+                        <div class="changelog-version-card" style="border-color:#22c55e;">
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.330">📋 Versão 3.3.0</span><span class="changelog-badge">Versão Anterior</span></div><span style="font-size:11px;opacity:0.75;">02/12/2026</span></div>
                             <ul class="changelog-list">
                                 <li data-i18n="release.sync330">Cópias usam o maior contador. A comparação fica disponível ao importar ou restaurar backups.</li>
                                 <li data-i18n="release.auth330">Login Microsoft e vínculo à conta existente para acessar os mesmos scripts.</li>
@@ -8679,7 +8719,7 @@ mark.custom-keyword-highlight:hover {
 
         function getAlarmConfig() {
             try {
-                const raw = localStorage.getItem(ALARM_CONFIG_KEY);
+                const raw = appStorage.getItem(ALARM_CONFIG_KEY);
                 return raw ? JSON.parse(raw) : { volume: 0.5, soundType: 'standard' };
             } catch (e) {
                 return { volume: 0.5, soundType: 'standard' };
@@ -8690,7 +8730,7 @@ mark.custom-keyword-highlight:hover {
             try {
                 const soundType = document.getElementById('alarmSoundTypeSelect').value;
                 const volume = parseFloat(document.getElementById('alarmVolumeSlider').value) || 0.5;
-                localStorage.setItem(ALARM_CONFIG_KEY, JSON.stringify({ volume, soundType }));
+                appStorage.setItem(ALARM_CONFIG_KEY, JSON.stringify({ volume, soundType }));
             } catch (e) {}
         }
 
@@ -8711,9 +8751,9 @@ mark.custom-keyword-highlight:hover {
 
         function pushUndoSnapshot(label = 'Alteração') {
             try {
-                const current = localStorage.getItem(STORAGE_KEY);
+                const current = appStorage.getItem(STORAGE_KEY);
                 if (!current) return;
-                let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                let history = JSON.parse(appStorage.getItem(HISTORY_KEY) || '[]');
                 history.unshift({
                     time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'}),
                     date: new Date().toLocaleDateString(),
@@ -8721,24 +8761,24 @@ mark.custom-keyword-highlight:hover {
                     data: current
                 });
                 if (history.length > 6) history = history.slice(0, 6);
-                localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+                appStorage.setItem(HISTORY_KEY, JSON.stringify(history));
                 updateUndoButton();
             } catch (e) {}
         }
 
         function undoLastAction() {
             try {
-                let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                let history = JSON.parse(appStorage.getItem(HISTORY_KEY) || '[]');
                 if (history.length === 0) {
                     appAlert('Nenhuma ação recente para desfazer.');
                     return;
                 }
                 const snapshot = history.shift();
-                localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+                appStorage.setItem(HISTORY_KEY, JSON.stringify(history));
 
                 if (!appConfirm(`Desfazer "${snapshot.label}" e restaurar o estado de ${snapshot.time}?`)) {
                     history.unshift(snapshot);
-                    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+                    appStorage.setItem(HISTORY_KEY, JSON.stringify(history));
                     return;
                 }
 
@@ -8759,7 +8799,7 @@ mark.custom-keyword-highlight:hover {
             const btn = document.getElementById('undoHeaderBtn');
             if (!btn) return;
             try {
-                const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                const history = JSON.parse(appStorage.getItem(HISTORY_KEY) || '[]');
                 btn.style.display = history.length > 0 ? 'inline-flex' : 'none';
                 if (history.length > 0) {
                     btn.title = `Desfazer "${history[0].label}" (${history[0].time})`;
@@ -8865,6 +8905,16 @@ mark.custom-keyword-highlight:hover {
 
         /* v3.2.0 — Explicit UI messages, independent documents and safe comparisons. */
         const APP_UI_MESSAGES = {
+            'account.required': ['Entre na sua conta para abrir a Central de Scripts.', 'Sign in to open Central de Scripts.'],
+            'account.checking': ['Verificando sua conta…', 'Verifying your account…'],
+            'account.sessionUnavailable': ['Não foi possível verificar a conta. Confira a conexão e tente entrar novamente.', 'Your account could not be verified. Check your connection and sign in again.'],
+            'n1.load': ['Adicionar padrões N1 PF', 'Add N1 PF defaults'],
+            'n1.publish': ['Publicar padrões N1 PF', 'Publish N1 PF defaults'],
+            'n1.confirm': ['Publicar este arquivo como padrão N1 PF para a equipe autorizada?', 'Publish this file as the N1 PF default for the authorized team?'],
+            'n1.loaded': ['Áreas N1 PF adicionadas.', 'N1 PF workspaces added.'],
+            'n1.existing': ['As áreas N1 PF já estão disponíveis neste navegador.', 'The N1 PF workspaces are already available in this browser.'],
+            'n1.missing': ['A base N1 PF ainda precisa ser publicada por um administrador.', 'An administrator needs to publish the N1 PF knowledge base.'],
+            'n1.published': ['Padrões N1 PF publicados.', 'N1 PF defaults published.'],
             'image.add': ['Anexar imagem', 'Attach image'],
             'image.replace': ['Substituir imagem', 'Replace image'],
             'image.remove': ['Remover imagem', 'Remove image'],
@@ -8884,6 +8934,9 @@ mark.custom-keyword-highlight:hover {
             'account.authError': ['Erro ao autenticar.', 'Sign-in failed.'],
             'account.authUnavailable': ['Não foi possível iniciar a autenticação. Verifique a configuração do Firebase.', 'Authentication is unavailable. Check your Firebase configuration.'],
             'account.signedOut': ['Você saiu da conta. O aplicativo continua em modo local.', 'You signed out. The app stays available locally.'],
+            'release.340': ['📋 Versão 3.4.0', '📋 Version 3.4.0'],
+            'release.access340': ['A Central exige login com uma conta ativa e separa os dados do navegador por conta.', 'An active account is required to sign in, and browser data is separated by account.'],
+            'release.n1Defaults340': ['Contas autorizadas podem adicionar padrões privados N1 PF preservando as áreas existentes.', 'Authorized accounts can add private N1 PF defaults while keeping existing workspaces.'],
             'release.330': ['📋 Versão 3.3.0', '📋 Version 3.3.0'],
             'release.sync330': ['Cópias usam o maior contador. A comparação fica disponível ao importar ou restaurar backups.', 'Copy counts use the highest value. Comparison is available when importing or restoring backups.'],
             'release.auth330': ['Login Microsoft e vínculo à conta existente para acessar os mesmos scripts.', 'Microsoft sign-in and account linking provide access to existing scripts.'],
@@ -8944,9 +8997,9 @@ mark.custom-keyword-highlight:hover {
             return (APP_UI_MESSAGES[key] || [key, key])[locale === 'en' ? 1 : 0];
         }
         const DOCUMENT_LANGUAGE_KEY = 'scripts_document_language_v1';
-        function getDocumentLanguage() { return localStorage.getItem(DOCUMENT_LANGUAGE_KEY) === 'en' ? 'en' : 'pt-BR'; }
+        function getDocumentLanguage() { return appStorage.getItem(DOCUMENT_LANGUAGE_KEY) === 'en' ? 'en' : 'pt-BR'; }
         function setDocumentLanguage(language) {
-            localStorage.setItem(DOCUMENT_LANGUAGE_KEY, language === 'en' ? 'en' : 'pt-BR');
+            appStorage.setItem(DOCUMENT_LANGUAGE_KEY, language === 'en' ? 'en' : 'pt-BR');
             document.querySelectorAll('[data-document-language]').forEach(el => { el.value = getDocumentLanguage(); });
         }
         function documentLanguageControl() {
@@ -9113,8 +9166,8 @@ mark.custom-keyword-highlight:hover {
         function persistSyncedCopyCounts(source) {
             const current=buildSyncPayload();const merged=mergeCardCopyCounts(current,source);
             if(stableSerialize(current.workspaces)!==stableSerialize(merged.workspaces)||stableSerialize(current.scripts)!==stableSerialize(merged.scripts))withLocalStorageRollback(()=>{
-                localStorage.setItem(WORKSPACES_STORAGE_KEY,JSON.stringify(merged.workspaces));
-                localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.scripts));
+                appStorage.setItem(WORKSPACES_STORAGE_KEY,JSON.stringify(merged.workspaces));
+                appStorage.setItem(STORAGE_KEY,JSON.stringify(merged.scripts));
             });
             const active = merged.workspaces.find(ws => ws.id === merged.activeWorkspaceId);
             for (const tab of Object.keys(active?.data || {})) {
@@ -9260,13 +9313,13 @@ mark.custom-keyword-highlight:hover {
         }
 
         const RECOVERY_POINTS_KEY = 'scripts_recovery_points_v1';
-        function getRecoveryPoints() { try { const data=JSON.parse(localStorage.getItem(RECOVERY_POINTS_KEY)||'[]'); return Array.isArray(data)?data:[]; } catch { return []; } }
+        function getRecoveryPoints() { try { const data=JSON.parse(appStorage.getItem(RECOVERY_POINTS_KEY)||'[]'); return Array.isArray(data)?data:[]; } catch { return []; } }
         function saveRecoveryPoint() {
             const keys = applicationStorageKeys();
-            const data = Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
+            const data = Object.fromEntries(keys.map(key=>[key,appStorage.getItem(key)]));
             const point={id:createStableId(),time:new Date().toISOString(),data};
             const candidates=[point,...getRecoveryPoints()].slice(0,3);
-            while(candidates.length) {try {localStorage.setItem(RECOVERY_POINTS_KEY,JSON.stringify(candidates));return point;}catch {candidates.pop();}}
+            while(candidates.length) {try {appStorage.setItem(RECOVERY_POINTS_KEY,JSON.stringify(candidates));return point;}catch {candidates.pop();}}
             throw new Error(appUiText('recovery.unavailable'));
             return point;
         }
@@ -9736,7 +9789,7 @@ mark.custom-keyword-highlight:hover {
                 [ACTIVE_TAB_KEY]:settings.activeTabId,[ALARM_CONFIG_KEY]:JSON.stringify(settings.alarmConfig),
                 [DOCUMENT_LANGUAGE_KEY]:clean.documentLanguage
             };
-            Object.entries(storage).forEach(([key,val])=>localStorage.setItem(key,val));
+            Object.entries(storage).forEach(([key,val])=>appStorage.setItem(key,val));
             currentActiveTabId=settings.activeTabId;
             const scratch=document.getElementById('scratchpadText');if(scratch)scratch.value=clean.scratchpad;
             changeTheme(settings.theme,true);setLayout(settings.layout,true);applyCardScale(settings.scale);
@@ -9745,14 +9798,14 @@ mark.custom-keyword-highlight:hover {
             return [STORAGE_KEY,WORKSPACES_STORAGE_KEY,ACTIVE_WORKSPACE_KEY,TAB_ORDER_KEY,VARS_KEY,CLIENTS_KEY,SCRATCHPAD_KEY,TRASH_STORAGE_KEY,KEYWORDS_STORAGE_KEY,KEYWORDS_ENABLED_KEY,SOUND_STORAGE_KEY,THEME_KEY,LAYOUT_KEY,SCALE_KEY,ACTIVE_TAB_KEY,ALARM_CONFIG_KEY,USERSCRIPTS_KEY,DOCUMENT_LANGUAGE_KEY,LAST_LOCAL_UPDATE_KEY,LAST_SYNC_TIME_KEY,'scripts_last_remote_device_v1'];
         }
         function withLocalStorageRollback(action) {
-            const previous=Object.fromEntries(applicationStorageKeys().map(key=>[key,localStorage.getItem(key)]));
+            const previous=Object.fromEntries(applicationStorageKeys().map(key=>[key,appStorage.getItem(key)]));
             const revisions=[localRevision,lastSyncedRevision];
             try {return action();}
             catch(error) {
-                applicationStorageKeys().forEach(key=>localStorage.removeItem(key));
-                Object.entries(previous).forEach(([key,val])=>{if(val!==null)localStorage.setItem(key,val);});
+                applicationStorageKeys().forEach(key=>appStorage.removeItem(key));
+                Object.entries(previous).forEach(([key,val])=>{if(val!==null)appStorage.setItem(key,val);});
                 [localRevision,lastSyncedRevision]=revisions;
-                loadAppData(); const scratch=document.getElementById('scratchpadText');if(scratch)scratch.value=localStorage.getItem(SCRATCHPAD_KEY)||'';
+                loadAppData(); const scratch=document.getElementById('scratchpadText');if(scratch)scratch.value=appStorage.getItem(SCRATCHPAD_KEY)||'';
                 throw error;
             }
         }
@@ -9796,7 +9849,7 @@ mark.custom-keyword-highlight:hover {
             await rememberSyncCheckpoint(uid, committed);
             if (currentUser?.uid !== uid) return;
             cloudContentPaused = false;
-            localStorage.setItem(LAST_SYNC_TIME_KEY, new Date().toISOString());
+            appStorage.setItem(LAST_SYNC_TIME_KEY, new Date().toISOString());
             updateSyncStatusUI('synced');
         }
         function syncFingerprint(payload) {
@@ -9827,7 +9880,7 @@ mark.custom-keyword-highlight:hover {
 
         function readSyncCheckpoint(uid) {
             try {
-                const checkpoint = JSON.parse(localStorage.getItem(SYNC_CHECKPOINT_KEY));
+                const checkpoint = JSON.parse(appStorage.getItem(SYNC_CHECKPOINT_KEY));
                 return checkpoint?.uid === uid ? checkpoint.digest : null;
             } catch {
                 return null;
@@ -9846,7 +9899,7 @@ mark.custom-keyword-highlight:hover {
             try {
                 const digest = await digestSyncContent(content);
                 if (digest && currentUser?.uid === uid) {
-                    localStorage.setItem(SYNC_CHECKPOINT_KEY, JSON.stringify({uid, digest}));
+                    appStorage.setItem(SYNC_CHECKPOINT_KEY, JSON.stringify({uid, digest}));
                 }
             } catch (error) {
                 console.warn('Não foi possível persistir o ponto de sincronização:', error);
@@ -9855,7 +9908,7 @@ mark.custom-keyword-highlight:hover {
 
         function clearSyncCheckpoint() {
             acknowledgedRemoteFingerprint = null;
-            localStorage.removeItem(SYNC_CHECKPOINT_KEY);
+            appStorage.removeItem(SYNC_CHECKPOINT_KEY);
         }
 
         function compactCloudPayload(payload) {
@@ -11291,8 +11344,8 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             payload.scripts = workspace.data;
             validate?.(payload);
             withLocalStorageRollback(() => {
-                localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(payload.workspaces));
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload.scripts));
+                appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(payload.workspaces));
+                appStorage.setItem(STORAGE_KEY, JSON.stringify(payload.scripts));
             });
             markLocalChange();
             syncToCloudDebounced();
@@ -11446,7 +11499,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             if (isOpen) {
                 const ta = document.getElementById('scratchpadText');
                 if (ta) {
-                    ta.value = localStorage.getItem(SCRATCHPAD_KEY) || '';
+                    ta.value = appStorage.getItem(SCRATCHPAD_KEY) || '';
                     ta.focus();
                 }
             }
@@ -11456,7 +11509,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
         function saveScratchpad() {
             const ta = document.getElementById('scratchpadText');
             if (ta) {
-                localStorage.setItem(SCRATCHPAD_KEY, ta.value);
+                appStorage.setItem(SCRATCHPAD_KEY, ta.value);
                 markLocalChange();
                 clearTimeout(scratchpadDebounceTimer);
                 scratchpadDebounceTimer = setTimeout(() => {
@@ -11469,7 +11522,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             const ta = document.getElementById('scratchpadText');
             if (ta) {
                 ta.value = '';
-                localStorage.removeItem(SCRATCHPAD_KEY);
+                appStorage.removeItem(SCRATCHPAD_KEY);
                 ta.focus();
             }
         }
@@ -11499,7 +11552,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             // Determina a aba ativa ANTES de criar os elementos no DOM
             if (!currentActiveTabId) {
                 try {
-                    const savedActive = localStorage.getItem(ACTIVE_TAB_KEY);
+                    const savedActive = appStorage.getItem(ACTIVE_TAB_KEY);
                     if (savedActive && (data[savedActive] || savedActive === clientsTabId)) {
                         currentActiveTabId = savedActive;
                     }
@@ -12077,6 +12130,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
         // Verificação contínua de alarmes a cada 3 segundos
         setInterval(() => {
+            if (!document.body.classList.contains('session-ready')) return;
             const now = new Date();
             const clients = getClientsData();
             let triggeredIndex = -1;
@@ -12167,7 +12221,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             if (tabId !== 'tab_clients_alarm') {
                 lastActiveScriptTabId = tabId;
             }
-            try { localStorage.setItem(ACTIVE_TAB_KEY, tabId); } catch (e) {}
+            try { appStorage.setItem(ACTIVE_TAB_KEY, tabId); } catch (e) {}
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
             
@@ -12642,7 +12696,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             document.documentElement.classList.toggle('layout-list', safeMode === 'list');
             document.querySelectorAll('#layoutCtrl button').forEach(b => b.classList.toggle('on', b.dataset.mode === safeMode));
             try {
-                localStorage.setItem(LAYOUT_KEY, safeMode);
+                appStorage.setItem(LAYOUT_KEY, safeMode);
                 if (!skipSync) markLocalChange();
             } catch (e) {}
             if (!skipSync && typeof syncToCloudDebounced === 'function') syncToCloudDebounced();
@@ -12657,9 +12711,9 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
         }
 
         function adjustCardSize(dir) {
-            let v = parseFloat(localStorage.getItem(SCALE_KEY)) || 1;
+            let v = parseFloat(appStorage.getItem(SCALE_KEY)) || 1;
             v = dir === 0 ? 1 : Math.min(1.6, Math.max(0.7, Math.round((v + dir * 0.1) * 10) / 10));
-            try { localStorage.setItem(SCALE_KEY, v); markLocalChange(); } catch (e) {}
+            try { appStorage.setItem(SCALE_KEY, v); markLocalChange(); } catch (e) {}
             applyCardScale(v);
             if (typeof syncToCloudDebounced === 'function') syncToCloudDebounced();
         }
@@ -12762,7 +12816,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             setAppData(data);
             markLocalChange();
             currentActiveTabId = tabId;
-            try { localStorage.setItem(ACTIVE_TAB_KEY, tabId); } catch (e) {}
+            try { appStorage.setItem(ACTIVE_TAB_KEY, tabId); } catch (e) {}
             loadAppData();
             updateStorageIndicator();
             updateUndoButton();
@@ -13138,11 +13192,11 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
         /* Cadastra uma vez as variáveis que antes eram fixas, para poderem ser excluídas de verdade */
         function ensureVarSeed() {
             const FLAG = 'scripts_vars_seed_v1';
-            try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
+            try { if (appStorage.getItem(FLAG)) return; } catch (e) { return; }
             const defs = getCustomDefaults();
             SEED_VARS.forEach(k => { if (!(k in defs)) defs[k] = { val: '', mode: 'popup' }; });
             setCustomDefaults(defs);
-            try { localStorage.setItem(FLAG, '1'); } catch (e) {}
+            try { appStorage.setItem(FLAG, '1'); } catch (e) {}
         }
 
         /* Menu "Inserir": montado a partir das variáveis cadastradas */
@@ -13397,7 +13451,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
         
         /* Alternador sequencial de temas para o botão da Barra Lateral */
         function cycleAppTheme() {
-            const current = localStorage.getItem(THEME_KEY) || 'dark';
+            const current = appStorage.getItem(THEME_KEY) || 'dark';
             let next = 'dark';
             if (current === 'dark') next = 'oled';
             else if (current === 'oled') next = 'light';
@@ -13420,7 +13474,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
             const tc = document.querySelector('meta[name="theme-color"]');
             if (tc) tc.content = current === 'oled' ? '#000000' : (current === 'light' ? '#f4f5f8' : '#1e1e1e');
-            localStorage.setItem(THEME_KEY, current);
+            appStorage.setItem(THEME_KEY, current);
             if (!skipSync) {
                 markLocalChange();
                 if (typeof syncToCloudDebounced === 'function') syncToCloudDebounced();
@@ -13789,7 +13843,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                 tabOrder: getSavedTabOrder(appData),
                 customDefaults: getCustomDefaults(),
                 clients: getClientsData(),
-                scratchpad: localStorage.getItem(SCRATCHPAD_KEY) || '',
+                scratchpad: appStorage.getItem(SCRATCHPAD_KEY) || '',
                 documentLanguage: getDocumentLanguage(),
                 userscripts: getUserscripts(),
                 trash: typeof getTrashItems === 'function' ? getTrashItems() : [],
@@ -13797,10 +13851,10 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                 keywordsEnabled: typeof isKeywordsEnabled === 'function' ? isKeywordsEnabled() : true,
                 soundConfig: typeof getSoundConfig === 'function' ? getSoundConfig() : null,
                 settings: {
-                    theme: localStorage.getItem(THEME_KEY) || 'dark',
-                    layout: localStorage.getItem(LAYOUT_KEY) || 'grid',
-                    scale: parseFloat(localStorage.getItem(SCALE_KEY)) || 1,
-                    activeTabId: currentActiveTabId || localStorage.getItem(ACTIVE_TAB_KEY) || '',
+                    theme: appStorage.getItem(THEME_KEY) || 'dark',
+                    layout: appStorage.getItem(LAYOUT_KEY) || 'grid',
+                    scale: parseFloat(appStorage.getItem(SCALE_KEY)) || 1,
+                    activeTabId: currentActiveTabId || appStorage.getItem(ACTIVE_TAB_KEY) || '',
                     alarmConfig: getAlarmConfig()
                 }
             };
@@ -14304,7 +14358,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
         function saveHtmlFile() {
             saveAppData();
             const currentData = getAppData();
-            const currentTheme = localStorage.getItem(THEME_KEY) || 'dark';
+            const currentTheme = appStorage.getItem(THEME_KEY) || 'dark';
 
             const clone = document.documentElement.cloneNode(true);
             clone.removeAttribute('style');
@@ -14355,9 +14409,9 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             if (!appConfirm('Restaurar TODOS os scripts e abas padrão deste arquivo (11 abas completas)? Suas alterações atuais serão substituídas.')) return;
             
             // Limpa chave de storage e de ordem para forçar a carga integral do defaultData
-            localStorage.removeItem(STORAGE_KEY);
-            localStorage.removeItem(TAB_ORDER_KEY);
-            localStorage.removeItem(ACTIVE_TAB_KEY);
+            appStorage.removeItem(STORAGE_KEY);
+            appStorage.removeItem(TAB_ORDER_KEY);
+            appStorage.removeItem(ACTIVE_TAB_KEY);
             
             const freshData = JSON.parse(JSON.stringify(defaultData));
             normalizeData(freshData);
@@ -14367,7 +14421,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             saveTabOrder(defaultOrder);
             
             currentActiveTabId = defaultOrder[0] || 'tab_leo';
-            try { localStorage.setItem(ACTIVE_TAB_KEY, currentActiveTabId); } catch (e) {}
+            try { appStorage.setItem(ACTIVE_TAB_KEY, currentActiveTabId); } catch (e) {}
             markLocalChange();
             
             loadAppData();
@@ -14436,7 +14490,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             try {
                 for (let key in localStorage) {
                     if (Object.prototype.hasOwnProperty.call(localStorage, key)) {
-                        const itemLen = (key.length + (localStorage.getItem(key) || '').length) * 2;
+                        const itemLen = (key.length + (window.localStorage.getItem(key) || '').length) * 2;
                         total += itemLen;
                         if (key.includes('dynamic_data')) breakdown.scripts += itemLen;
                         else if (key.includes('clients')) breakdown.clients += itemLen;
@@ -14774,7 +14828,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
         function clearRecentCopies() {
             try {
-                localStorage.removeItem(RECENTS_KEY);
+                appStorage.removeItem(RECENTS_KEY);
                 if (typeof showToast === 'function') {
                     showToast('Histórico de cópias recentes limpo com sucesso!', 'info', 2000);
                 }
@@ -15539,14 +15593,14 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
         function getUserscripts() {
             try {
-                const raw = localStorage.getItem(USERSCRIPTS_KEY);
+                const raw = appStorage.getItem(USERSCRIPTS_KEY);
                 const parsed = raw ? JSON.parse(raw) : [];
                 return Array.isArray(parsed) ? parsed : [];
             } catch (e) { return []; }
         }
 
         function setUserscripts(list) {
-            try { localStorage.setItem(USERSCRIPTS_KEY, JSON.stringify(list)); }
+            try { appStorage.setItem(USERSCRIPTS_KEY, JSON.stringify(list)); }
             catch (e) { appAlert('Não foi possível salvar os userscripts.'); }
         }
 
@@ -15587,26 +15641,26 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             return {
                 GM_getValue(key, fallback = null) {
                     try {
-                        const data = JSON.parse(localStorage.getItem(storeKey) || '{}');
+                        const data = JSON.parse(appStorage.getItem(storeKey) || '{}');
                         return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : fallback;
                     } catch (e) { return fallback; }
                 },
                 GM_setValue(key, value) {
                     try {
-                        const data = JSON.parse(localStorage.getItem(storeKey) || '{}');
+                        const data = JSON.parse(appStorage.getItem(storeKey) || '{}');
                         data[key] = value;
-                        localStorage.setItem(storeKey, JSON.stringify(data));
+                        appStorage.setItem(storeKey, JSON.stringify(data));
                     } catch (e) {}
                 },
                 GM_deleteValue(key) {
                     try {
-                        const data = JSON.parse(localStorage.getItem(storeKey) || '{}');
+                        const data = JSON.parse(appStorage.getItem(storeKey) || '{}');
                         delete data[key];
-                        localStorage.setItem(storeKey, JSON.stringify(data));
+                        appStorage.setItem(storeKey, JSON.stringify(data));
                     } catch (e) {}
                 },
                 GM_listValues() {
-                    try { return Object.keys(JSON.parse(localStorage.getItem(storeKey) || '{}')); }
+                    try { return Object.keys(JSON.parse(appStorage.getItem(storeKey) || '{}')); }
                     catch (e) { return []; }
                 },
                 GM_addStyle(css) {
@@ -15944,8 +15998,8 @@ console.log('Userscript carregado');`;
 
         function migrateV2() {
             const FLAG = 'scripts_migr_v2';
-            try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
-            if (localStorage.getItem(STORAGE_KEY)) {
+            try { if (appStorage.getItem(FLAG)) return; } catch (e) { return; }
+            if (appStorage.getItem(STORAGE_KEY)) {
                 const data = getAppData();
                 Object.values(data).forEach(t => {
                     t.groups.forEach(g => { g.items = g.items.map(i => {
@@ -15957,7 +16011,7 @@ console.log('Userscript carregado');`;
             }
             const defs = getCustomDefaults();
             if (!defs.nome) { defs.nome = 'Leonardo'; setCustomDefaults(defs); }
-            localStorage.setItem(FLAG, '1');
+            appStorage.setItem(FLAG, '1');
         }
 
         function compareVersions(a, b) {
@@ -16042,7 +16096,7 @@ console.log('Userscript carregado');`;
                 const newer = compareVersions(manifest.version, APP_VERSION) > 0;
                 if (newer) showUpdateDialog(manifest);
                 else if (showWhenCurrent) appAlert('Você já está usando a versão mais recente (' + APP_VERSION + ').');
-                localStorage.setItem('lastUpdateCheck', String(Date.now()));
+                appStorage.setItem('lastUpdateCheck', String(Date.now()));
                 return newer;
             } catch (err) {
                 if (showWhenCurrent) appAlert('Não foi possível verificar atualizações agora. Verifique sua conexão e a configuração do endereço de atualização.');
@@ -16051,7 +16105,7 @@ console.log('Userscript carregado');`;
         }
 
         function scheduleUpdateCheck() {
-            const last = Number(localStorage.getItem('lastUpdateCheck') || 0);
+            const last = Number(appStorage.getItem('lastUpdateCheck') || 0);
             if (!last || Date.now() - last >= UPDATE_CHECK_INTERVAL) {
                 setTimeout(() => checkForUpdates(false), 2500);
             }
@@ -16079,7 +16133,7 @@ console.log('Userscript carregado');`;
 
         function getFirebaseConfig() {
             try {
-                const saved = localStorage.getItem(FIREBASE_CONFIG_KEY);
+                const saved = appStorage.getItem(FIREBASE_CONFIG_KEY);
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     if (parsed && parsed.apiKey) return parsed;
@@ -16090,7 +16144,7 @@ console.log('Userscript carregado');`;
 
         function saveFirebaseConfig(cfg) {
             try {
-                localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(cfg));
+                appStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(cfg));
             } catch (e) {}
         }
 
@@ -16105,6 +16159,21 @@ console.log('Userscript carregado');`;
         let currentUser = null;
         let currentUserProfile = null;
         let currentSignInProvider = null;
+        let hasN1Access = false;
+
+        function setSessionAccess(allowed, message = 'account.required') {
+            document.body.classList.toggle('session-ready', allowed);
+            const status = document.getElementById('loginGateMessage');
+            status.dataset.i18n = message;
+            status.textContent = appUiText(message);
+            if (!allowed) {
+                clearTimeout(cloudSyncDebounceTimer);
+                stopHeavyAlarm();
+                closeCompanion();
+                document.querySelectorAll('.var-modal-overlay, .usm-overlay, .update-overlay').forEach(modal => modal.remove());
+            }
+        }
+
         let isCloudSyncing = false;
         let cloudSyncDebounceTimer = null;
 
@@ -16268,6 +16337,9 @@ console.log('Userscript carregado');`;
 
         async function handleAuthStateChanged(user) {
             if(currentUser?.uid!==user?.uid){clearTimeout(cloudSyncDebounceTimer);cloudContentPaused=false;acknowledgedRemoteFingerprint=null;pendingSyncPayload=null;clearTimeout(syncRetryTimer);}
+            if (document.body.classList.contains('session-ready') && saveTimer !== null) saveAppData();
+            setSessionAccess(false, user ? 'account.checking' : 'account.required');
+            hasN1Access = false;
             currentUser = user;
             currentUserProfile = null;
             currentSignInProvider = null;
@@ -16279,7 +16351,9 @@ console.log('Userscript carregado');`;
                         const token = await user.getIdTokenResult();
                         if (currentUser !== user) return;
                         currentSignInProvider = token.signInProvider;
+                        hasN1Access = token.claims?.n1_pf === true;
                     } catch (error) {
+                        setSessionAccess(false, 'account.sessionUnavailable');
                         console.warn('Falha ao verificar o provedor da sessão:', error);
                         return;
                     }
@@ -16294,14 +16368,7 @@ console.log('Userscript carregado');`;
 
                 try {
                     const userRef = firebaseDb.collection('users').doc(user.uid);
-                    let userDoc = null;
-                    try {
-                        const getPromise = userRef.get();
-                        const toPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000));
-                        userDoc = await Promise.race([getPromise, toPromise]);
-                    } catch(readErr) {
-                        console.warn('Aviso ao consultar perfil inicial no Firestore:', readErr);
-                    }
+                    const userDoc = await userRef.get({source:'server'});
                     if (currentUser !== user) return;
                     const now = new Date().toISOString();
 
@@ -16356,20 +16423,31 @@ console.log('Userscript carregado');`;
                     console.log('Perfil de usuário salvo com sucesso no Firestore:', user.email);
 
                     // Sincroniza da nuvem para o navegador
-                    if (currentUser === user) await syncFromCloud();
+                    if (currentUser === user) {
+                        openAccountStorage(user.uid);
+                        currentActiveTabId = appStorage.getItem(ACTIVE_TAB_KEY);
+                        changeTheme(appStorage.getItem(THEME_KEY) || 'dark', true);
+                        setLayout(appStorage.getItem(LAYOUT_KEY) || 'grid', true);
+                        applyCardScale(Number(appStorage.getItem(SCALE_KEY)) || 1);
+                        ensureVarSeed();
+                        loadAppData();
+                        const scratch = document.getElementById('scratchpadText');
+                        if (scratch) scratch.value = appStorage.getItem(SCRATCHPAD_KEY) || '';
+                        updateStorageIndicator();
+                        updateUndoButton();
+                        initAlarmConfigUI();
+                        setSessionAccess(true);
+                        handleUrlDirectParams();
+                        requestNotificationPermission();
+                        runStoredUserscripts(window);
+                        await syncFromCloud();
+                    }
                 } catch (e) {
                     if (currentUser !== user) return;
                     updateSyncStatusUI('error');
                     console.error('Erro ao salvar perfil no Firestore:', e);
-                    if (isAdminEmail) {
-                        currentUserProfile = {
-                            uid: user.uid,
-                            email: user.email,
-                            displayName: user.displayName || 'Admin',
-                            role: 'admin',
-                            status: 'active'
-                        };
-                    }
+                    currentUserProfile = null;
+                    setSessionAccess(false, 'account.sessionUnavailable');
                 }
             } else {
                 currentUserProfile = null;
@@ -16439,13 +16517,11 @@ console.log('Userscript carregado');`;
             currentUser = null;
             currentUserProfile = null;
             updateAuthUI();
-            appAlert(appUiText('account.signedOut'));
+            setSessionAccess(false);
         }
 
         function handleAuthButtonClick() {
-            // Permite sempre que qualquer usuário (offline, visitante ou conectado)
-            // acesse as configurações locais, backup e opções de conta livremente.
-            openUserAccountModal();
+            if (document.body.classList.contains('session-ready')) openUserAccountModal();
         }
 
         /* Sincronização em Nuvem (Firestore) com Preservação de Ordem e Configurações */
@@ -16459,19 +16535,19 @@ console.log('Userscript carregado');`;
                 cloudData.workspaces.forEach(ws => {
                     if (ws && ws.data) normalizeData(ws.data);
                 });
-                localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(cloudData.workspaces));
+                appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(cloudData.workspaces));
                 const targetWsId = cloudData.activeWorkspaceId || (cloudData.settings && cloudData.settings.activeWorkspaceId) || cloudData.workspaces[0].id;
-                localStorage.setItem(ACTIVE_WORKSPACE_KEY, targetWsId);
+                appStorage.setItem(ACTIVE_WORKSPACE_KEY, targetWsId);
                 const activeWs = cloudData.workspaces.find(w => w.id === targetWsId) || cloudData.workspaces[0];
                 if (activeWs && activeWs.data) {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(activeWs.data));
+                    appStorage.setItem(STORAGE_KEY, JSON.stringify(activeWs.data));
                     if (Array.isArray(activeWs.tabOrder)) {
-                        localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(activeWs.tabOrder));
+                        appStorage.setItem(TAB_ORDER_KEY, JSON.stringify(activeWs.tabOrder));
                     }
                 }
             } else if (hasValidScripts) {
                 normalizeData(cloudData.scripts);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData.scripts));
+                appStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData.scripts));
                 // Sincroniza também na área de trabalho ativa
                 try {
                     const workspaces = getWorkspaces();
@@ -16480,7 +16556,7 @@ console.log('Userscript carregado');`;
                     if (idx !== -1) {
                         workspaces[idx].data = cloudData.scripts;
                         if (Array.isArray(cloudData.tabOrder)) workspaces[idx].tabOrder = cloudData.tabOrder;
-                        localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(workspaces));
+                        appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(workspaces));
                     }
                 } catch (e) {}
             }
@@ -16488,7 +16564,7 @@ console.log('Userscript carregado');`;
             if (cloudData.updatedAt) {
                 const remoteTimestamp = Date.parse(cloudData.updatedAt);
                 if (!Number.isNaN(remoteTimestamp)) {
-                    localStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(remoteTimestamp));
+                    appStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(remoteTimestamp));
                 }
             }
             if (cloudData.revision !== undefined) {
@@ -16496,58 +16572,58 @@ console.log('Userscript carregado');`;
                 lastSyncedRevision = localRevision;
             }
             if (cloudData.deviceId) {
-                localStorage.setItem('scripts_last_remote_device_v1', cloudData.deviceId);
+                appStorage.setItem('scripts_last_remote_device_v1', cloudData.deviceId);
             }
 
             if (Array.isArray(cloudData.tabOrder)) {
-                localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(cloudData.tabOrder));
+                appStorage.setItem(TAB_ORDER_KEY, JSON.stringify(cloudData.tabOrder));
             }
             if (cloudData.customDefaults) {
-                localStorage.setItem(VARS_KEY, JSON.stringify(cloudData.customDefaults));
+                appStorage.setItem(VARS_KEY, JSON.stringify(cloudData.customDefaults));
             }
             if (cloudData.clients) {
-                localStorage.setItem(CLIENTS_KEY, JSON.stringify(cloudData.clients));
+                appStorage.setItem(CLIENTS_KEY, JSON.stringify(cloudData.clients));
             }
             if (typeof cloudData.scratchpad === 'string') {
-                localStorage.setItem(SCRATCHPAD_KEY, cloudData.scratchpad);
+                appStorage.setItem(SCRATCHPAD_KEY, cloudData.scratchpad);
                 const scratchTa = document.getElementById('scratchpadText');
                 if (scratchTa) scratchTa.value = cloudData.scratchpad;
             }
             if (Array.isArray(cloudData.trash)) {
-                localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(cloudData.trash));
+                appStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(cloudData.trash));
                 if (typeof updateTrashBadge === 'function') updateTrashBadge();
             }
             if (Array.isArray(cloudData.customKeywords)) {
-                localStorage.setItem(KEYWORDS_STORAGE_KEY, JSON.stringify(cloudData.customKeywords));
+                appStorage.setItem(KEYWORDS_STORAGE_KEY, JSON.stringify(cloudData.customKeywords));
                 if (typeof reRenderAllCardPreviews === 'function') reRenderAllCardPreviews();
             }
             if (typeof cloudData.keywordsEnabled === 'boolean') {
-                localStorage.setItem(KEYWORDS_ENABLED_KEY, cloudData.keywordsEnabled ? 'true' : 'false');
+                appStorage.setItem(KEYWORDS_ENABLED_KEY, cloudData.keywordsEnabled ? 'true' : 'false');
                 if (typeof reRenderAllCardPreviews === 'function') reRenderAllCardPreviews();
             }
             if (cloudData.soundConfig) {
-                localStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(cloudData.soundConfig));
+                appStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(cloudData.soundConfig));
             }
             if (cloudData.settings) {
                 const s = cloudData.settings;
                 if (s.theme) {
-                    localStorage.setItem(THEME_KEY, s.theme);
+                    appStorage.setItem(THEME_KEY, s.theme);
                     changeTheme(s.theme, true);
                 }
                 if (s.layout) {
-                    localStorage.setItem(LAYOUT_KEY, s.layout);
+                    appStorage.setItem(LAYOUT_KEY, s.layout);
                     setLayout(s.layout, true);
                 }
                 if (s.scale) {
-                    localStorage.setItem(SCALE_KEY, s.scale);
+                    appStorage.setItem(SCALE_KEY, s.scale);
                     applyCardScale(parseFloat(s.scale) || 1);
                 }
                 if (s.activeTabId) {
                     currentActiveTabId = s.activeTabId;
-                    localStorage.setItem(ACTIVE_TAB_KEY, s.activeTabId);
+                    appStorage.setItem(ACTIVE_TAB_KEY, s.activeTabId);
                 }
                 if (s.alarmConfig) {
-                    localStorage.setItem(ALARM_CONFIG_KEY, JSON.stringify(s.alarmConfig));
+                    appStorage.setItem(ALARM_CONFIG_KEY, JSON.stringify(s.alarmConfig));
                 }
             }
             loadAppData();
@@ -16602,7 +16678,7 @@ console.log('Userscript carregado');`;
                 if(!message)text.dataset.i18n=key;
                 text.textContent=message||appUiText(key);
                 statusNotice.replaceChildren(text);
-                const last=localStorage.getItem(LAST_SYNC_TIME_KEY);
+                const last=appStorage.getItem(LAST_SYNC_TIME_KEY);
                 if(last){const line=document.createElement('small');const label=document.createElement('span');label.dataset.i18n='account.sync';label.textContent=appUiText('account.sync');line.append(label,document.createTextNode(' '+new Date(last).toLocaleString()));statusNotice.append(line);}
                 statusNotice.className = 'cloud-status-pill ' + status;
                 statusNotice.dataset.status = status;
@@ -16707,8 +16783,8 @@ console.log('Userscript carregado');`;
                 if (currentUser?.uid !== uid) return;
                 lastSyncedRevision = revisionAtStart;
                 const nowIso = new Date().toISOString();
-                localStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(Date.now()));
-                localStorage.setItem(LAST_SYNC_TIME_KEY, nowIso);
+                appStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(Date.now()));
+                appStorage.setItem(LAST_SYNC_TIME_KEY, nowIso);
 
                 // Condição estrita: fila só é limpa se nenhuma nova alteração ocorreu durante o envio
                 if (localRevision === revisionAtStart) {
@@ -16810,6 +16886,50 @@ console.log('Userscript carregado');`;
            ============================================================ */
 
         /* Modal de Conta do Usuário e Gerenciamento Local / Offline */
+        function publishN1Defaults() {
+            if (!isCurrentUserAdmin() || !document.body.classList.contains('session-ready')) return;
+            const uid = currentUser.uid;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json,application/json';
+            input.onchange = async () => {
+                const file = input.files[0];
+                if (!file || file.size > 900 * 1024) return;
+                try {
+                    const payload = compactCloudPayload(validateCloudPayload(JSON.parse(await file.text())));
+                    if (!payload.workspaces?.length || payload.workspaces.some(ws => !ws.id.startsWith('n1_pf_'))) {
+                        throw new Error(appUiText('sync.error'));
+                    }
+                    checkCloudPayloadSize(payload);
+                    if (currentUser?.uid !== uid || !isCurrentUserAdmin() || !appConfirm(appUiText('n1.confirm'))) return;
+                    await firebaseDb.collection('templates').doc('n1_pf').set(payload);
+                    showToast(appUiText('n1.published'), 'success');
+                } catch (error) { appAlert(error.message); }
+            };
+            input.click();
+        }
+
+        async function addN1Defaults() {
+            if (!(hasN1Access || isCurrentUserAdmin()) || !document.body.classList.contains('session-ready')) return;
+            const uid = currentUser.uid;
+            try {
+                const snapshot = await firebaseDb.collection('templates').doc('n1_pf').get({source:'server'});
+                if (currentUser?.uid !== uid) return;
+                if (!snapshot.exists) { appAlert(appUiText('n1.missing')); return; }
+                const data = validateCloudPayload(snapshot.data());
+                const workspaces = getWorkspaces();
+                const existing = new Set(workspaces.map(ws => ws.id));
+                const additions = (data.workspaces || []).filter(ws => !existing.has(ws.id));
+                if (!additions.length) { showToast(appUiText('n1.existing'), 'info'); return; }
+                if (workspaces.length + additions.length > 40) throw new Error(appUiText('sync.error'));
+                appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify([...workspaces, ...additions]));
+                markLocalChange();
+                renderWorkspacesList();
+                syncToCloudDebounced();
+                showToast(appUiText('n1.loaded'), 'success');
+            } catch (error) { appAlert(error.message); }
+        }
+
         function openUserAccountModal() {
             const overlay = document.createElement('div');
             overlay.className = 'var-modal-overlay';
@@ -16855,7 +16975,7 @@ console.log('Userscript carregado');`;
 
             let lastSyncFormatted = 'Ainda não sincronizado nesta sessão';
             try {
-                const rawLastSync = localStorage.getItem(LAST_SYNC_TIME_KEY);
+                const rawLastSync = appStorage.getItem(LAST_SYNC_TIME_KEY);
                 if (rawLastSync) lastSyncFormatted = new Date(rawLastSync).toLocaleString();
             } catch(e) {}
 
@@ -17038,6 +17158,23 @@ console.log('Userscript carregado');`;
             `;
 
             overlay.querySelector('.vm-body').prepend(documentLanguageControl());
+            if (isLoggedIn && (hasN1Access || isCurrentUserAdmin())) {
+                const button = document.createElement('button');
+                button.className = 'io-btn';
+                button.dataset.i18n = 'n1.load';
+                button.textContent = appUiText('n1.load');
+                button.onclick = addN1Defaults;
+                overlay.querySelector('.vm-body').append(button);
+                if (isCurrentUserAdmin()) {
+                    const publish = document.createElement('button');
+                    publish.className = 'io-btn';
+                    publish.dataset.i18n = 'n1.publish';
+                    publish.textContent = appUiText('n1.publish');
+                    publish.onclick = publishN1Defaults;
+                    overlay.querySelector('.vm-body').append(publish);
+                }
+            }
+
             const recoveryButton=document.createElement('button');
             recoveryButton.className='io-btn'; recoveryButton.dataset.i18n='recovery.open'; recoveryButton.textContent=appUiText('recovery.open');
             recoveryButton.onclick=()=>openRecoveryPoints(); overlay.querySelector('.vm-body').append(recoveryButton);
@@ -17597,6 +17734,11 @@ service cloud.firestore {
         allow delete: if masterAdmin();
       }
     }
+    match /templates/n1_pf {
+      allow read: if admin() || (activeUser() && request.auth.token.n1_pf == true);
+      allow create, update: if admin() && validBackup(request.resource.data);
+      allow delete: if masterAdmin();
+    }
     match /templates/{documentId} {
       allow read: if activeUser() && documentId == 'default_scripts';
       allow create, update: if admin() && documentId == 'default_scripts' && validBackup(request.resource.data);
@@ -17927,9 +18069,9 @@ service cloud.firestore {
                         tabOrder: getSavedTabOrder(appData),
                         customDefaults: getCustomDefaults(),
                         settings: {
-                            theme: localStorage.getItem(THEME_KEY) || 'dark',
-                            layout: localStorage.getItem(LAYOUT_KEY) || 'grid',
-                            scale: parseFloat(localStorage.getItem(SCALE_KEY)) || 1
+                            theme: appStorage.getItem(THEME_KEY) || 'dark',
+                            layout: appStorage.getItem(LAYOUT_KEY) || 'grid',
+                            scale: parseFloat(appStorage.getItem(SCALE_KEY)) || 1
                         },
                         updatedBy: currentUser.email,
                         updatedAt: new Date().toISOString()
@@ -18059,7 +18201,7 @@ service cloud.firestore {
 
         function toggleModoAtendimento(forceState = null) {
             isModoAtendimento = forceState !== null ? forceState : !isModoAtendimento;
-            try { localStorage.setItem(MODO_ATENDIMENTO_KEY, isModoAtendimento ? '1' : '0'); } catch(e) {}
+            try { appStorage.setItem(MODO_ATENDIMENTO_KEY, isModoAtendimento ? '1' : '0'); } catch(e) {}
             
             document.body.classList.toggle('modo-atendimento-ativo', isModoAtendimento);
             
@@ -18087,7 +18229,7 @@ service cloud.firestore {
 
         function initModoAtendimentoUI() {
             try {
-                const saved = localStorage.getItem(MODO_ATENDIMENTO_KEY);
+                const saved = appStorage.getItem(MODO_ATENDIMENTO_KEY);
                 if (saved === '1') {
                     toggleModoAtendimento(true);
                 }
@@ -18172,7 +18314,7 @@ service cloud.firestore {
 
         function getCardHistory(cardId) {
             try {
-                const store = JSON.parse(localStorage.getItem(CARD_HISTORY_KEY) || '{}');
+                const store = JSON.parse(appStorage.getItem(CARD_HISTORY_KEY) || '{}');
                 return Array.isArray(store[cardId]) ? store[cardId] : [];
             } catch(e) { return []; }
         }
@@ -18180,7 +18322,7 @@ service cloud.firestore {
         function saveCardHistoryEntry(cardId, oldText) {
             if (!cardId || !oldText || !oldText.trim()) return;
             try {
-                const store = JSON.parse(localStorage.getItem(CARD_HISTORY_KEY) || '{}');
+                const store = JSON.parse(appStorage.getItem(CARD_HISTORY_KEY) || '{}');
                 if (!Array.isArray(store[cardId])) store[cardId] = [];
                 // Guarda até 5 revisões anteriores
                 store[cardId].unshift({
@@ -18188,7 +18330,7 @@ service cloud.firestore {
                     updatedAt: new Date().toISOString()
                 });
                 if (store[cardId].length > 5) store[cardId] = store[cardId].slice(0, 5);
-                localStorage.setItem(CARD_HISTORY_KEY, JSON.stringify(store));
+                appStorage.setItem(CARD_HISTORY_KEY, JSON.stringify(store));
             } catch(e) {}
         }
 
@@ -18659,7 +18801,7 @@ service cloud.firestore {
             if (window.__appInitialized) return;
             window.__appInitialized = true;
             try {
-                const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+                const savedTheme = appStorage.getItem(THEME_KEY) || 'dark';
                 try { initFirebaseApp(); } catch (fbErr) { console.warn('Firebase init offline:', fbErr); }
                 updateStorageIndicator();
                 updateUndoButton();
@@ -18671,21 +18813,16 @@ service cloud.firestore {
                 ensureVarSeed();
                 renderCommandBar();
                 loadAppData();
-                handleUrlDirectParams();
-                applyCardScale(parseFloat(localStorage.getItem(SCALE_KEY)) || 1);
-                setLayout(localStorage.getItem(LAYOUT_KEY) || 'grid', true);
+                applyCardScale(parseFloat(appStorage.getItem(SCALE_KEY)) || 1);
+                setLayout(appStorage.getItem(LAYOUT_KEY) || 'grid', true);
                 updateCompanionButton();
                 initAlarmConfigUI();
-                requestNotificationPermission();
                 const initScratchTa = document.getElementById('scratchpadText');
                 if (initScratchTa) {
-                    initScratchTa.value = localStorage.getItem(SCRATCHPAD_KEY) || '';
+                    initScratchTa.value = appStorage.getItem(SCRATCHPAD_KEY) || '';
                 }
 
                 // Executa userscripts salvos somente após a interface estar pronta.
-                setTimeout(() => {
-                    try { runStoredUserscripts(window); } catch(e) {}
-                }, 0);
                 scheduleUpdateCheck();
 
                 const searchInput = document.getElementById('searchInput');
@@ -18736,7 +18873,7 @@ service cloud.firestore {
                     }
                 });
                 window.addEventListener('storage', (e) => {
-                    if (e.key === STORAGE_KEY) scheduleCompanionRefresh();
+                    if (e.key === appStorage.keyFor(STORAGE_KEY)) scheduleCompanionRefresh();
                 });
                 window.addEventListener('beforeunload', () => {
                     if (isEditing) saveAppData();
@@ -18752,6 +18889,14 @@ service cloud.firestore {
             initMainApp();
         }
         window.addEventListener('load', initMainApp);
+        for (const eventName of ['keydown', 'keyup', 'paste', 'drop', 'change']) {
+            window.addEventListener(eventName, event => {
+                if (!document.body.classList.contains('session-ready') && !event.target?.closest?.('#loginGate')) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+        }
 
     
 
@@ -18770,7 +18915,7 @@ service cloud.firestore {
 
         function getCustomKeywords() {
             try {
-                const stored = localStorage.getItem(KEYWORDS_STORAGE_KEY);
+                const stored = appStorage.getItem(KEYWORDS_STORAGE_KEY);
                 if (stored) return JSON.parse(stored);
             } catch (e) {}
             return DEFAULT_KEYWORDS;
@@ -18778,7 +18923,7 @@ service cloud.firestore {
 
         function saveCustomKeywords(kws) {
             try {
-                localStorage.setItem(KEYWORDS_STORAGE_KEY, JSON.stringify(kws));
+                appStorage.setItem(KEYWORDS_STORAGE_KEY, JSON.stringify(kws));
             } catch (e) {}
             reRenderAllCardPreviews();
             if (typeof markLocalChange === 'function') markLocalChange();
@@ -18786,11 +18931,11 @@ service cloud.firestore {
         }
 
         function isKeywordsEnabled() {
-            return localStorage.getItem(KEYWORDS_ENABLED_KEY) !== 'false';
+            return appStorage.getItem(KEYWORDS_ENABLED_KEY) !== 'false';
         }
 
         function setKeywordsEnabled(enabled) {
-            localStorage.setItem(KEYWORDS_ENABLED_KEY, enabled ? 'true' : 'false');
+            appStorage.setItem(KEYWORDS_ENABLED_KEY, enabled ? 'true' : 'false');
             reRenderAllCardPreviews();
             if (typeof markLocalChange === 'function') markLocalChange();
             if (typeof syncToCloudDebounced === 'function') syncToCloudDebounced();
@@ -18964,14 +19109,14 @@ service cloud.firestore {
 
         function getTrashItems() {
             try {
-                const stored = localStorage.getItem(TRASH_STORAGE_KEY);
+                const stored = appStorage.getItem(TRASH_STORAGE_KEY);
                 if (stored) {
                     const list = JSON.parse(stored);
                     const now = Date.now();
                     const retentionMs = 30 * 24 * 60 * 60 * 1000; // 30 dias
                     const filtered = list.filter(item => (now - (item.deletedAt || now)) < retentionMs);
                     if (filtered.length !== list.length) {
-                        localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(filtered));
+                        appStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(filtered));
                     }
                     return filtered;
                 }
@@ -18981,7 +19126,7 @@ service cloud.firestore {
 
         function saveTrashItems(items) {
             try {
-                localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(items));
+                appStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(items));
             } catch (e) {}
             updateTrashBadge();
             if (typeof markLocalChange === 'function') markLocalChange();
@@ -19264,7 +19409,7 @@ service cloud.firestore {
 
         function getSoundConfig() {
             try {
-                const stored = localStorage.getItem(SOUND_STORAGE_KEY);
+                const stored = appStorage.getItem(SOUND_STORAGE_KEY);
                 if (stored) return JSON.parse(stored);
             } catch (e) {}
             return { enabled: true, type: 'beep', volume: 0.25 };
@@ -19272,7 +19417,7 @@ service cloud.firestore {
 
         function saveSoundConfig(cfg) {
             try {
-                localStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(cfg));
+                appStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(cfg));
             } catch (e) {}
             if (typeof markLocalChange === 'function') markLocalChange();
             if (typeof syncToCloudDebounced === 'function') syncToCloudDebounced();
@@ -19502,7 +19647,7 @@ service cloud.firestore {
 
         function getRecentSearches() {
             try {
-                const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
+                const stored = appStorage.getItem(RECENT_SEARCHES_KEY);
                 if (stored) return JSON.parse(stored);
             } catch (e) {}
             return [];
@@ -19517,7 +19662,7 @@ service cloud.firestore {
             list.unshift(clean);
             if (list.length > 10) list.pop();
             try {
-                localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list));
+                appStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list));
             } catch (e) {}
             renderRecentSearchDropdown();
         }
@@ -19526,14 +19671,14 @@ service cloud.firestore {
             let list = getRecentSearches();
             list = list.filter(item => item.toLowerCase() !== term.toLowerCase());
             try {
-                localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list));
+                appStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list));
             } catch (e) {}
             renderRecentSearchDropdown();
         }
 
         function clearRecentSearches() {
             try {
-                localStorage.removeItem(RECENT_SEARCHES_KEY);
+                appStorage.removeItem(RECENT_SEARCHES_KEY);
             } catch (e) {}
             renderRecentSearchDropdown();
         }

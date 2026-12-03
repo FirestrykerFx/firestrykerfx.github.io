@@ -5,14 +5,14 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');let browser,server,url;
 before(async()=>{server=http.createServer((req,res)=>{const file=req.url.split('?')[0]==='/version.json'?'version.json':'index.html';res.setHeader('Content-Type',file.endsWith('.json')?'application/json':'text/html');res.end(fs.readFileSync(path.join(root,file)));});await new Promise(r=>server.listen(0,'127.0.0.1',r));url='http://127.0.0.1:'+server.address().port;const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined);browser=await chromium.launch({executablePath,args:['--no-sandbox']});});
 after(async()=>{await browser?.close();await new Promise(r=>server.close(r));});
-async function fixture(t,options={}){const context=await browser.newContext({...options,reducedMotion:'reduce'});await context.route(/^https:\/\//,r=>r.abort());const page=await context.newPage();page.setDefaultTimeout(6000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());await page.goto(url,{waitUntil:'load'});await page.evaluate(()=>{window.copied=[];copyTextToClipboard=async value=>{copied.push(value);return true;};});t.after(async()=>{await context.close();assert.deepEqual(errors,[],'uncaught browser errors');});return page;}
+async function fixture(t,options={}){const context=await browser.newContext({...options,reducedMotion:'reduce'});await context.route(/^https:\/\//,r=>r.abort());const page=await context.newPage();page.setDefaultTimeout(6000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.body.classList.add('session-ready')));await page.goto(url,{waitUntil:'load'});await page.evaluate(()=>{window.copied=[];copyTextToClipboard=async value=>{copied.push(value);return true;};});t.after(async()=>{await context.close();assert.deepEqual(errors,[],'uncaught browser errors');});return page;}
 const lang=async(p,l)=>{await p.evaluate(l=>setAppLanguage(l),l);await p.waitForTimeout(20);};
 const open=async(p,name)=>{await p.evaluate(name=>window[name](),name);await p.waitForTimeout(20);};
 const close=async p=>p.evaluate(()=>document.querySelectorAll('.var-modal-overlay,.usm-overlay').forEach(e=>e.remove()));
 const copied=p=>p.evaluate(()=>window.copied.at(-1));
 async function fillTicket(p,tpl){await p.locator(`[data-tpl="${tpl}"]`).click();for(const id of ['tkPhone'])await p.locator('#'+id).fill('48999998888');for(const [id,value]of Object.entries({tkRua:'Rua Exemplo, 10',tkBairro:'Centro',tkEndEvento:'Salão exemplo',tkDataHoraEvento:'20/12/2030 19:00',tkQtdEvento:'150'}))if(await p.locator('#'+id).count())await p.locator('#'+id).fill(value);}
 
-test('inline JavaScript compiles and version is consistent',()=>{const html=fs.readFileSync(path.join(root,'index.html'),'utf8');let count=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))if(!/\bsrc\s*=/.test(m[1])){new vm.Script(m[2]);count++;}assert.equal(count,3);assert.ok(html.includes("APP_VERSION = '3.3.0'"));assert.ok(html.includes('sidebar-brand-badge">v3.3.0'));});
+test('inline JavaScript compiles and version is consistent',()=>{const html=fs.readFileSync(path.join(root,'index.html'),'utf8');let count=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))if(!/\bsrc\s*=/.test(m[1])){new vm.Script(m[2]);count++;}assert.equal(count,3);assert.ok(html.includes("APP_VERSION = '3.4.0'"));assert.ok(html.includes('sidebar-brand-badge">v3.4.0'));});
 
 test('required fields block copy, focus the missing input and retain user text',async t=>{const p=await fixture(t);await lang(p,'en');await open(p,'openTicketFormModal');await p.locator('#tkProblemaSemAcesso').fill('Manual: Cliente relata problemas de conexão.');await p.locator('#btnCopyTicket').click();assert.equal(await p.evaluate(()=>copied.length),0);assert.equal(await p.locator('#tkPhone').getAttribute('aria-invalid'),'true');assert.equal(await p.evaluate(()=>document.activeElement.id),'tkPhone');await p.locator('#tkPhone').fill('48999998888');await p.locator('#btnCopyTicket').click();assert.ok((await copied(p)).includes('Manual: Cliente relata problemas de conexão.'));await open(p,'openTestFormModal');await p.locator('#btnCopyTestOutput').click();assert.equal(await p.evaluate(()=>copied.length),1);await p.locator('#tstContato').fill('protocolo ABC123');await p.locator('#tstResumo').fill('Teste concluído manualmente');await p.locator('#btnCopyTestOutput').click();assert.ok((await copied(p)).includes('Teste concluído manualmente'));});
 
@@ -160,7 +160,7 @@ test('Microsoft login and linking use the same provider, preserving the signed-i
         window.firebase = {auth:{GoogleAuthProvider:Provider, OAuthProvider:Provider}};
         firebaseAuth = {signInWithPopup:async provider => providers.push(provider.providerId)};
         openUserAccountModal();
-        const buttons = document.querySelectorAll('[data-i18n="account.microsoft"]').length;
+        const buttons = document.querySelectorAll('.var-modal-overlay [data-i18n="account.microsoft"]').length;
         await loginWithGoogle();
         await loginWithMicrosoft();
         currentUser = {
@@ -261,4 +261,42 @@ test('legacy scripts-only cloud snapshots sync counters without replacing local 
         return {localCount, remoteCount:first(remote.scripts).copies, paused:cloudContentPaused, legacy:!remote.workspaces};
     });
     assert.deepEqual(result, {localCount:500, remoteCount:501, paused:false, legacy:true});
+});
+
+test('login gate requires an active profile and separates browser storage by UID', async () => {
+    const context = await browser.newContext();
+    try {
+        await context.route(/^https:\/\//, route => route.abort());
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.locator('#loginGate').waitFor();
+        assert.equal(await page.locator('.item-card').first().isVisible(), false);
+        await page.keyboard.press('Control+k');
+        assert.equal(await page.locator('.var-modal-overlay:visible').count(), 0);
+        const result = await page.evaluate(async () => {
+            localStorage.setItem(SCRATCHPAD_KEY, 'First user notes');
+            firebaseDb = {
+                collection: () => ({doc: uid => ({
+                    get: async () => ({exists:true,data:() => ({email:uid+'@example.test',status:uid === 'blocked' ? 'blocked' : 'active',createdAt:'2026-12-03'})}),
+                    update: async () => {}
+                })})
+            };
+            firebaseAuth = {signOut:async () => {}};
+            syncFromCloud = async () => {};
+            const user = uid => ({uid,email:uid+'@example.test'});
+            await handleAuthStateChanged(user('first'));
+            const first = appStorage.getItem(SCRATCHPAD_KEY);
+            const unlocked = document.body.classList.contains('session-ready');
+            await handleAuthStateChanged(null);
+            const locked = !document.body.classList.contains('session-ready');
+            await handleAuthStateChanged(user('second'));
+            const second = appStorage.getItem(SCRATCHPAD_KEY);
+            window.alert = () => {};
+            await handleAuthStateChanged(user('blocked'));
+            return {first,unlocked,locked,second,blocked:!document.body.classList.contains('session-ready')};
+        });
+        assert.deepEqual(result, {first:'First user notes',unlocked:true,locked:true,second:null,blocked:true});
+    } finally {
+        await context.close();
+    }
 });

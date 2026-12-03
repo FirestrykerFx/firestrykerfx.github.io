@@ -1,15 +1,13 @@
 {
-  "version": "3.3.0",
+  "version": "3.4.0",
   "url": "https://firestrykerfx.github.io/index.html",
-  "sha256": "61e83827ef53dbe02d464891802f0c0108e23c1469dfdb3058845d8ae70616de",
+  "sha256": "4852e9259b31c73b7a638ab8d23f616e3a0a06262d37e2dac52f5a12352ef957",
   "changelog": [
-    "Copy counts use the highest value. Comparison is available when importing or restoring backups.",
-    "Microsoft sign-in and account linking provide access to existing scripts.",
-    "Card images are automatically compressed, synced and included in backups."
+    "An active account is required to sign in, and browser data is separated by account.",
+    "Authorized accounts can add private N1 PF defaults while keeping existing workspaces."
   ],
   "changelogPtBr": [
-    "Cópias usam o maior contador. A comparação fica disponível ao importar ou restaurar backups.",
-    "Login Microsoft e vínculo à conta existente para acessar os mesmos scripts.",
-    "Imagens nos cards com compressão automática, sincronização e inclusão em backups."
+    "A Central exige login com uma conta ativa e separa os dados do navegador por conta.",
+    "Contas autorizadas podem adicionar padrões privados N1 PF preservando as áreas existentes."
   ]
 }
