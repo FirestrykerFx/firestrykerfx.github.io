@@ -67,7 +67,7 @@ service cloud.firestore {
       }
     }
     match /templates/n1_pf {
-      allow read: if admin() || (activeUser() && request.auth.token.n1_pf == true);
+      allow read: if activeUser();
       allow create, update: if admin() && validBackup(request.resource.data);
       allow delete: if masterAdmin();
     }

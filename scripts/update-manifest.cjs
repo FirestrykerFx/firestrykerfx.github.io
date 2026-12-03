@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'));
 const source = html.toString('utf8');
 const version = source.match(/const APP_VERSION = '([0-9.]+)'/)[1];
-const releaseMessages = ['release.popup341', 'release.n1Defaults341'].map(key => {
+const releaseMessages = ['release.n1Import342'].map(key => {
     const line = source.split('\n').find(line => line.trimStart().startsWith("'" + key + "': "));
     return line.match(/\['([^']+)', '([^']+)'\]/).slice(1);
 });

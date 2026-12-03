@@ -1,6 +1,6 @@
 # Central de Scripts
 
-Aplicação estática em `index.html`, compatível com GitHub Pages e uso local. Versão: **3.4.1**.
+Aplicação estática em `index.html`, compatível com GitHub Pages e uso local. Versão: **3.4.2**.
 
 ## Desenvolvimento e verificação
 
@@ -66,6 +66,6 @@ Google e Microsoft usam a janela pop-up do Firebase Authentication. No Safari pa
 
 A Central abre após a verificação do perfil ativo pelo Firebase. Google e Microsoft continuam disponíveis. Sair bloqueia a interface, inclusive os atalhos e o Dock. Os dados locais da instalação anterior ficam associados ao primeiro UID ativo que entrar neste navegador. Outros UIDs usam armazenamento separado.
 
-Os padrões N1 PF ficam no documento privado `templates/n1_pf`. A equipe de operação precisa aplicar as regras candidatas [firestore.rules](firestore.rules) após validá-las com as regras que já estão em produção. Use o Firebase Admin SDK para atribuir a custom claim **`n1_pf: true`** somente aos UIDs autorizados, preservando as demais claims. Peça aos usuários que entrem novamente para obter um token atualizado. Sessões de administrador Google já verificadas têm acesso administrativo ao documento.
+Os padrões N1 PF ficam em `templates/n1_pf`. Antes da ativação, compare as regras de produção com [firestore.rules](firestore.rules). As regras candidatas dão acesso à base aos perfis ativos, inclusive novos perfis que o sistema cadastrar como ativos. A publicação exige um administrador em sessão Google verificada.
 
-Em **Minha Conta → Publicar padrões N1 PF**, um administrador escolhe o JSON privado fornecido fora do repositório. Ao entrar, as contas autorizadas recebem as áreas ausentes automaticamente. **Minha Conta → Adicionar padrões N1 PF** também permite solicitar a importação. A base está dividida em Atendimento, Conectividade, Visitas e instalações, Conta e financeiro e Serviços e materiais. Repetir a operação preserva as áreas já adicionadas e suas edições locais. Os anexos podem ser adicionados depois nos cards.
+O administrador usa o comando existente **Importar Backup / Scripts** para abrir o pacote N1 PF e confirmar a publicação. O JSON fica fora do GitHub. Ao entrar, cada conta ativa recebe apenas as áreas ausentes, sem substituir as áreas que já possui. As cinco áreas são Atendimento, Conectividade, Visitas e instalações, Conta e financeiro e Serviços e materiais.

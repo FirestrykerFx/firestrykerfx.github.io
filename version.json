@@ -1,13 +1,11 @@
 {
-  "version": "3.4.1",
+  "version": "3.4.2",
   "url": "https://firestrykerfx.github.io/index.html",
-  "sha256": "313ef99397efe1212de3306e4f9d143396d4e38aedce310ec84eff71ceb49d6b",
+  "sha256": "1c3fe342c0d330b45c6a11aa416365a6aca5adb070b8543dd65721f66727228e",
   "changelog": [
-    "Sign-in uses a pop-up and explains how to allow the window if the browser blocks it.",
-    "Private N1 PF defaults are added for authorized accounts. Team-wide defaults exclude those workspaces and other personal backup data."
+    "N1 PF defaults use the existing import flow. Active users receive missing workspaces when signing in."
   ],
   "changelogPtBr": [
-    "O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.",
-    "Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal."
+    "Os padrões N1 PF usam a importação existente. Usuários ativos recebem as áreas ausentes ao entrar."
   ]
 }

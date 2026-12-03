@@ -4571,7 +4571,7 @@ mark.custom-keyword-highlight:hover {
         <!-- Grupo Superior: Marca e Módulos Principais -->
         <div class="sidebar-group sidebar-top">
             <div class="sidebar-top-bar">
-                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.4.1 - Clique para ver o Histórico e Novidades">
+                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.4.2 - Clique para ver o Histórico e Novidades">
                     <svg class="header-logo-icon" width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="border-radius:8px; box-shadow:0 2px 8px rgba(0,122,255,0.35); flex-shrink:0;">
                         <defs>
                             <linearGradient id="appleLogoGradSidebar" x1="0" y1="0" x2="1" y2="1">
@@ -4586,7 +4586,7 @@ mark.custom-keyword-highlight:hover {
                     </svg>
                     <div class="sidebar-brand-info">
                         <span class="sidebar-brand-title">Central de Scripts</span>
-                        <span class="sidebar-brand-badge">v3.4.1</span>
+                        <span class="sidebar-brand-badge">v3.4.2</span>
                     </div>
                 </div>
                 <button type="button" class="sidebar-collapse-toggle-btn" id="sidebarCollapseToggleBtn" onclick="toggleSidebarCollapse()" title="Recolher Barra Lateral (Ctrl+B)" aria-label="Recolher Barra Lateral">
@@ -4873,7 +4873,7 @@ mark.custom-keyword-highlight:hover {
             accountStoragePrefix = owner && owner !== uid ? 'central_account_' + uid + ':' : '';
         }
 
-        const APP_VERSION = '3.4.1';
+        const APP_VERSION = '3.4.2';
         // Localize application dialogs without changing browser APIs or user data.
         function appMessage(message) {
             return window.translateAppMessage ? window.translateAppMessage(message) : message;
@@ -7893,7 +7893,11 @@ mark.custom-keyword-highlight:hover {
                     <div class="vm-body" style="padding: 16px 20px; overflow-y: auto;">
                         
                         <div class="changelog-version-card" style="border-color:#22c55e;">
-                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.341">📋 Versão 3.4.1</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.342">📋 Versão 3.4.2</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
+                            <ul class="changelog-list"><li data-i18n="release.n1Import342">Os padrões N1 PF usam a importação existente. Usuários ativos recebem as áreas ausentes ao entrar.</li></ul>
+                        </div>
+                        <div class="changelog-version-card" style="border-color:#22c55e;">
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.341">📋 Versão 3.4.1</span><span class="changelog-badge">Versão Anterior</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
                             <ul class="changelog-list"><li data-i18n="release.popup341">O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.</li><li data-i18n="release.n1Defaults341">Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal.</li></ul>
                         </div>
                         <div class="changelog-version-card" style="border-color:#22c55e;">
@@ -8914,12 +8918,8 @@ mark.custom-keyword-highlight:hover {
             'account.sessionUnavailable': ['Não foi possível verificar a conta. Confira a conexão e tente entrar novamente.', 'Your account could not be verified. Check your connection and sign in again.'],
             'team.noWorkspaces': ['Nenhuma área geral disponível para publicar.', 'There are no general workspaces to publish.'],
             'team.confirmPublish': ['Publicar as áreas gerais como padrão para toda a equipe? Confira se os cards podem ser compartilhados.', 'Publish the general workspaces as defaults for the whole team? Check that their cards can be shared.'],
-            'n1.load': ['Adicionar padrões N1 PF', 'Add N1 PF defaults'],
-            'n1.publish': ['Publicar padrões N1 PF', 'Publish N1 PF defaults'],
-            'n1.confirm': ['Publicar este arquivo como padrão N1 PF para a equipe autorizada?', 'Publish this file as the N1 PF default for the authorized team?'],
-            'n1.loaded': ['Áreas N1 PF adicionadas.', 'N1 PF workspaces added.'],
-            'n1.existing': ['As áreas N1 PF já estão disponíveis neste navegador.', 'The N1 PF workspaces are already available in this browser.'],
-            'n1.missing': ['A base N1 PF ainda precisa ser publicada por um administrador.', 'An administrator needs to publish the N1 PF knowledge base.'],
+            'n1.confirm': ['Publicar os cards deste arquivo como padrão N1 PF para todos os usuários ativos da Central?', 'Publish the cards in this file as the N1 PF default for all active Central users?'],
+            'n1.adminRequired': ['Somente administradores podem publicar este pacote de padrões N1 PF.', 'Only administrators can publish this N1 PF defaults package.'],
             'n1.published': ['Padrões N1 PF publicados.', 'N1 PF defaults published.'],
             'image.add': ['Anexar imagem', 'Attach image'],
             'image.replace': ['Substituir imagem', 'Replace image'],
@@ -8942,6 +8942,8 @@ mark.custom-keyword-highlight:hover {
             'account.authUnavailable': ['Não foi possível iniciar a autenticação. Verifique a configuração do Firebase.', 'Authentication is unavailable. Check your Firebase configuration.'],
             'account.signedOut': ['Você saiu da conta. O aplicativo continua em modo local.', 'You signed out. The app stays available locally.'],
             'release.n1Defaults341': ['Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal.', 'Private N1 PF defaults are added for authorized accounts. Team-wide defaults exclude those workspaces and other personal backup data.'],
+            'release.342': ['📋 Versão 3.4.2', '📋 Version 3.4.2'],
+            'release.n1Import342': ['Os padrões N1 PF usam a importação existente. Usuários ativos recebem as áreas ausentes ao entrar.', 'N1 PF defaults use the existing import flow. Active users receive missing workspaces when signing in.'],
             'release.341': ['📋 Versão 3.4.1', '📋 Version 3.4.1'],
             'release.popup341': ['O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.', 'Sign-in uses a pop-up and explains how to allow the window if the browser blocks it.'],
             'release.340': ['📋 Versão 3.4.0', '📋 Version 3.4.0'],
@@ -14280,6 +14282,12 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             reader.onload = function(e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
+                    if (parsed?.type === 'CENTRAL_DE_SCRIPTS_N1_PF_DEFAULTS') {
+                        const {type, ...payload} = parsed;
+                        void publishN1Defaults(payload);
+                        return;
+                    }
+
 
                     // Validação abrangente de limites, tipos e integridade
                     const workspaceExport = parsed?.type === 'CENTRAL_DE_SCRIPTS_WORKSPACE_EXPORT';
@@ -16169,7 +16177,6 @@ console.log('Userscript carregado');`;
         let currentUser = null;
         let currentUserProfile = null;
         let currentSignInProvider = null;
-        let hasN1Access = false;
 
         function setSessionAccess(allowed, message = 'account.required') {
             document.body.classList.toggle('session-ready', allowed);
@@ -16348,7 +16355,6 @@ console.log('Userscript carregado');`;
             if(currentUser?.uid!==user?.uid){clearTimeout(cloudSyncDebounceTimer);cloudContentPaused=false;acknowledgedRemoteFingerprint=null;pendingSyncPayload=null;clearTimeout(syncRetryTimer);}
             if (document.body.classList.contains('session-ready') && saveTimer !== null) saveAppData();
             setSessionAccess(false, user ? 'account.checking' : 'account.required');
-            hasN1Access = false;
             currentUser = user;
             currentUserProfile = null;
             currentSignInProvider = null;
@@ -16360,7 +16366,6 @@ console.log('Userscript carregado');`;
                         const token = await user.getIdTokenResult();
                         if (currentUser !== user) return;
                         currentSignInProvider = token.signInProvider;
-                        hasN1Access = token.claims?.n1_pf === true;
                     } catch (error) {
                         setSessionAccess(false, 'account.sessionUnavailable');
                         console.warn('Falha ao verificar o provedor da sessão:', error);
@@ -16450,7 +16455,7 @@ console.log('Userscript carregado');`;
                         requestNotificationPermission();
                         runStoredUserscripts(window);
                         await syncFromCloud();
-                        if (currentUser === user) void addN1Defaults({quiet:true});
+                        if (currentUser === user) void addN1Defaults();
                     }
                 } catch (e) {
                     if (currentUser !== user) return;
@@ -16917,49 +16922,55 @@ console.log('Userscript carregado');`;
            ============================================================ */
 
         /* Modal de Conta do Usuário e Gerenciamento Local / Offline */
-        function publishN1Defaults() {
-            if (!isCurrentUserAdmin() || !document.body.classList.contains('session-ready')) return;
-            const uid = currentUser.uid;
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.json,application/json';
-            input.onchange = async () => {
-                const file = input.files[0];
-                if (!file || file.size > 900 * 1024) return;
-                try {
-                    const payload = compactCloudPayload(validateCloudPayload(JSON.parse(await file.text())));
-                    if (!payload.workspaces?.length || payload.workspaces.some(ws => !ws.id.startsWith('n1_pf_'))) {
-                        throw new Error(appUiText('sync.error'));
-                    }
-                    checkCloudPayloadSize(payload);
-                    if (currentUser?.uid !== uid || !isCurrentUserAdmin() || !appConfirm(appUiText('n1.confirm'))) return;
-                    await firebaseDb.collection('templates').doc('n1_pf').set(payload);
-                    showToast(appUiText('n1.published'), 'success');
-                } catch (error) { appAlert(error.message); }
-            };
-            input.click();
+        async function publishN1Defaults(data) {
+            if (!firebaseDb || !isCurrentUserAdmin() || !document.body.classList.contains('session-ready')) {
+                appAlert(appUiText('n1.adminRequired'));
+                return;
+            }
+            try {
+                const clean = validateCloudPayload(data);
+                if (!clean.workspaces?.length || clean.workspaces.some(ws => !ws.id.startsWith('n1_pf_'))) {
+                    throw new Error(appUiText('sync.error'));
+                }
+                const payload = compactCloudPayload({
+                    schemaVersion: 2,
+                    revision: 0,
+                    deviceId: getOrCreateDeviceId(),
+                    updatedBy: currentUser.uid,
+                    updatedAt: new Date().toISOString(),
+                    workspaces: clean.workspaces,
+                    activeWorkspaceId: clean.activeWorkspaceId,
+                    scripts: clean.scripts,
+                    tabOrder: clean.tabOrder,
+                    clients: [],
+                    scratchpad: ''
+                });
+                checkCloudPayloadSize(payload);
+                if (!appConfirm(appUiText('n1.confirm'))) return;
+                await firebaseDb.collection('templates').doc('n1_pf').set(payload);
+                showToast(appUiText('n1.published'), 'success');
+                void addN1Defaults();
+            } catch (error) { appAlert(error.message); }
         }
 
-        async function addN1Defaults({quiet = false} = {}) {
-            if (!(hasN1Access || isCurrentUserAdmin()) || !document.body.classList.contains('session-ready')) return;
+        async function addN1Defaults() {
+            if (!firebaseDb || !currentUser || currentUserProfile?.status !== 'active' ||
+                !document.body.classList.contains('session-ready')) return;
             const uid = currentUser.uid;
             try {
                 const snapshot = await firebaseDb.collection('templates').doc('n1_pf').get({source:'server'});
-                if (currentUser?.uid !== uid) return;
-                if (!snapshot.exists) { if (!quiet) appAlert(appUiText('n1.missing')); return; }
+                if (currentUser?.uid !== uid || !snapshot.exists) return;
                 const data = validateCloudPayload(snapshot.data());
                 const workspaces = getWorkspaces();
                 const existing = new Set(workspaces.map(ws => ws.id));
-                const additions = (data.workspaces || []).filter(ws => !existing.has(ws.id));
-                if (!additions.length) { if (!quiet) showToast(appUiText('n1.existing'), 'info'); return; }
-                if (workspaces.length + additions.length > 40) throw new Error(appUiText('sync.error'));
+                const additions = (data.workspaces || []).filter(ws => ws.id.startsWith('n1_pf_') && !existing.has(ws.id));
+                if (!additions.length || workspaces.length + additions.length > 40) return;
                 appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify([...workspaces, ...additions]));
                 markLocalChange();
                 renderWorkspacesList();
                 syncToCloudDebounced();
-                if (!quiet) showToast(appUiText('n1.loaded'), 'success');
             } catch (error) {
-                if (currentUser?.uid === uid && !quiet) appAlert(error.message);
+                if (currentUser?.uid === uid) console.warn('Padrões N1 PF indisponíveis:', error.code || 'validation');
             }
         }
 
@@ -17191,23 +17202,6 @@ console.log('Userscript carregado');`;
             `;
 
             overlay.querySelector('.vm-body').prepend(documentLanguageControl());
-            if (isLoggedIn && (hasN1Access || isCurrentUserAdmin())) {
-                const button = document.createElement('button');
-                button.className = 'io-btn';
-                button.dataset.i18n = 'n1.load';
-                button.textContent = appUiText('n1.load');
-                button.onclick = addN1Defaults;
-                overlay.querySelector('.vm-body').append(button);
-                if (isCurrentUserAdmin()) {
-                    const publish = document.createElement('button');
-                    publish.className = 'io-btn';
-                    publish.dataset.i18n = 'n1.publish';
-                    publish.textContent = appUiText('n1.publish');
-                    publish.onclick = publishN1Defaults;
-                    overlay.querySelector('.vm-body').append(publish);
-                }
-            }
-
             const recoveryButton=document.createElement('button');
             recoveryButton.className='io-btn'; recoveryButton.dataset.i18n='recovery.open'; recoveryButton.textContent=appUiText('recovery.open');
             recoveryButton.onclick=()=>openRecoveryPoints(); overlay.querySelector('.vm-body').append(recoveryButton);
@@ -17768,7 +17762,7 @@ service cloud.firestore {
       }
     }
     match /templates/n1_pf {
-      allow read: if admin() || (activeUser() && request.auth.token.n1_pf == true);
+      allow read: if activeUser();
       allow create, update: if admin() && validBackup(request.resource.data);
       allow delete: if masterAdmin();
     }
