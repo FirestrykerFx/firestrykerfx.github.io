@@ -1,6 +1,6 @@
 # Central de Scripts
 
-Aplicação estática em `index.html`, compatível com GitHub Pages e uso local. Versão: **3.2.2**. As regras do Firebase continuam sendo candidatas para revisão separada.
+Aplicação estática em `index.html`, compatível com GitHub Pages e uso local. Versão: **3.3.0**.
 
 ## Desenvolvimento e verificação
 
@@ -10,26 +10,25 @@ Requisitos: Node.js 24, npm e Chromium. As tarefas na nuvem já são isoladas; u
 npm ci
 # Somente se não houver Chromium instalado:
 npx playwright install chromium
-python3 -m http.server 8001 --bind 127.0.0.1
 npm test
 npm run check:manifest
 ```
 
-Os testes iniciam seu próprio servidor HTTP, bloqueiam serviços externos e usam contextos de navegador isolados. Se `/usr/bin/chromium` não existir, usam o navegador do Playwright; `CHROMIUM_PATH` permite escolher outro executável. Testes com backend simulado não validam Firebase real. O workflow de CI está preparado, mas sua execução no GitHub depende de uma futura publicação autorizada.
+Os testes iniciam seu próprio servidor HTTP, bloqueiam serviços externos e usam contextos de navegador isolados. Se `/usr/bin/chromium` não existir, usam o navegador do Playwright; `CHROMIUM_PATH` permite escolher outro executável. Testes com backend simulado não validam Firebase real. O workflow de CI executa os mesmos testes no GitHub.
 
 ## Melhorias preparadas
 
 - Idioma da interface independente do idioma dos documentos de OS/Teste Técnico. O padrão dos documentos continua sendo português. Alterar a opção em Conta ou no formulário persiste apenas essa preferência; scripts pessoais não são traduzidos.
 - Telefone e dados essenciais obrigatórios por modelo. O Teste Técnico exige contato, relato e resumo. A cópia de questionários para pedir dados ao cliente continua disponível.
 - Comparação com adições, alterações, remoções e movimentações por ID de card, com conteúdo anterior e posterior. Confirmações obsoletas são bloqueadas. Releituras remotas e transações protegem contra alterações concorrentes.
-- Até três pontos locais de recuperação, conforme o espaço disponível, acessíveis em Conta. Cancelar uma revisão de conflito mantém a sincronização pendente até nova revisão. Snapshots excluem tokens de autenticação e configuração Firebase.
+- Até três pontos locais de recuperação, conforme o espaço disponível, acessíveis em Conta. Se o conteúdo divergir, a sincronização preserva os dados locais e o backup na nuvem. A conta mostra o estado da sincronização. Snapshots excluem tokens de autenticação e configuração Firebase.
 - Backup completo preserva áreas, comportamentos de variáveis, lixeira e preferências. Userscripts restaurados ficam desativados e não confiáveis; o conteúdo é preservado. O limite foi uniformizado em 60 scripts de até 100 KiB cada.
 - Rótulos dinâmicos novos usam `APP_UI_MESSAGES` e `data-i18n`. O dicionário antigo permanece como compatibilidade para a interface existente, sem reconstruir o aplicativo.
 - Correção dos horários de recorrência e soneca no fuso local.
 
 ## Atualizações e segurança
 
-Depois de qualquer mudança no HTML, execute `npm run manifest` para atualizar o hash SHA-256 de `version.json`, e depois `npm run check:manifest`. Os arquivos ainda são locais: o endereço de atualização público só refletirá esta versão após uma publicação autorizada. O hash garante consistência dos bytes com o manifesto; não é uma assinatura independente do autor.
+Depois de qualquer mudança no HTML, execute `npm run manifest` para atualizar o hash SHA-256 de `version.json`, e depois `npm run check:manifest`. O hash garante consistência dos bytes com o manifesto; não é uma assinatura independente do autor.
 
 Leia [SECURITY_REVIEW.md](SECURITY_REVIEW.md) antes de considerar as regras candidatas de [firestore.rules](firestore.rules). As regras em produção não foram acessadas nem modificadas. Autorização no servidor, login Google e sincronização real precisam de validação adicional em projeto de testes; nenhuma credencial de produção é necessária para a suíte local.
 
@@ -39,6 +38,22 @@ A revisão mostra cards lado a lado no computador e empilhados no celular, com �
 
 Cards novos/alterados começam selecionados; exclusões e preferências exigem seleção explícita. Use a busca, “Selecionar exibidos”, “Limpar seleção” ou “Manter versão atual”. A estrutura mínima necessária acompanha os cards escolhidos; desmarcar uma exclusão preserva o card e impede a remoção da aba/área que o contém.
 
-Nos envios manuais à nuvem, a seleção define a versão comum a este dispositivo e à nuvem; a versão local anterior recebe um ponto de recuperação. Nos recebimentos, alterações desmarcadas mantêm a versão local. As verificações de versão e recuperação continuam ativas. Os testes de nuvem usam um backend simulado; as regras reais do Firebase não são alteradas pela publicação do HTML.
+Na versão 3.3.0, a seleção aparece ao importar um backup completo ou restaurar um backup da nuvem ou um ponto de recuperação. Alterações desmarcadas preservam os dados atuais. O envio manual exige confirmação explícita da substituição do backup remoto.
 
-Contadores de cópias não geram diferenças de conteúdo: sincronização usa o maior valor local/remoto, inclusive em seleções parciais.
+Contadores de cópias sincronizam pelo maior valor local ou remoto, inclusive se os scripts estiverem diferentes. Datas e identificadores de dispositivo não decidem qual conteúdo prevalece. Alterações locais sobem automaticamente quando o conteúdo remoto continua igual ao último sincronizado. Se o remoto mudou ou ainda não há um ponto comum, cada cópia conserva seus textos até a ação explícita do usuário.
+
+## Login Microsoft
+
+1. No **Microsoft Entra → App registrations**, registre um aplicativo e escolha os tipos de conta relevantes para a equipe. Para aceitar contas pessoais Microsoft e contas de trabalho ou escola, escolha a opção que inclui contas pessoais e contas em qualquer diretório organizacional.
+2. Em **Authentication → Add a platform → Web**, cadastre `https://central-de-scripts.firebaseapp.com/__/auth/handler`. Se o projeto usar outro `authDomain`, copie o endereço de callback indicado no Firebase. Em **Certificates & secrets**, crie um segredo e copie o **Value** junto com o **Application (client) ID** da tela de visão geral.
+3. No mesmo projeto Firebase que já atende o login Google, ative **Microsoft** em **Authentication → Sign-in method** e informe o ID e o valor do segredo. Guarde o segredo exclusivamente no Firebase. Em **Authentication → Settings → Authorized domains**, confirme a presença de `firestrykerfx.github.io`. Para testes, adicione o host de homologação.
+4. Compare as regras atuais com [firestore.rules](firestore.rules) em homologação. As regras candidatas permitem que uma sessão Microsoft use os dados do próprio UID e mantêm as permissões administrativas vinculadas a sessões Google verificadas. A publicação no GitHub não aplica regras nem modifica configurações de OAuth.
+5. Para manter os scripts existentes, entre primeiro com Google e use **Minha Conta → Vincular conta Microsoft**. Depois, entre com Microsoft e confira que o UID é o mesmo no Firebase, que o backup em `users/{uid}/settings/app_data` pode ser restaurado e que a conta mantém acesso aos próprios dados. Uma conta Microsoft criada separadamente terá outro UID. Mantenha a opção de uma conta por e-mail no Firebase e valide o vínculo com uma conta de homologação.
+
+Referências oficiais [Firebase Microsoft OAuth](https://firebase.google.com/docs/auth/web/microsoft-oauth), [vínculo de provedores no Firebase](https://firebase.google.com/docs/auth/web/account-linking) e [registro no Microsoft Entra](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app).
+
+## Imagens nos cards
+
+Use o menu **⋮** do card para anexar, substituir ou remover uma imagem. Cada card aceita um PNG, JPEG ou WebP de até 20 MiB como entrada. Arquivos pequenos que já atendem aos limites são mantidos. Para as demais imagens, o navegador limita o lado maior a 1600 pixels, tenta PNG e usa WebP de alta qualidade ou dimensões menores quando necessário. Imagens reprocessadas podem perder detalhes, metadados ou animação.
+
+A imagem fica no próprio card em `localStorage`, no documento existente do Firestore e nos backups JSON. O tamanho codificado de cada anexo fica em até 96 KiB. O aplicativo verifica um orçamento de 900 KiB para o documento completo antes de anexar ou enviar à nuvem, com margem para o limite de 1 MiB do Firestore. O espaço disponível depende dos demais scripts, imagens e históricos. Backups JSON contêm os anexos e podem ser abertos offline. [Limites do Firestore](https://firebase.google.com/docs/firestore/quotas)

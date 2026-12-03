@@ -25,3 +25,10 @@ Additional tests verify friendly card/setting/reminder previews with no JSON or 
 ## Automatic copy counters — 3.2.2
 
 39 browser/syntax tests pass. Counter-only changes are excluded from comparison and content fingerprints. Tests cover maximum merging in both directions, all/none/partial selection, duplicate IDs, preserving removed cards, and automatic synchronization despite remote timestamps/device differences. Transactions merge against their fresh remote snapshot; local counters are merged again after the commit to preserve usage during a request. Firebase is mocked in these tests.
+
+## Synchronization, Microsoft sign-in and card images — 3.3.0
+
+- `npm test`: **43 passed, 0 failed, 0 skipped** in Chromium. The added cases cover copy counts during genuine content divergence, legacy cloud data without workspaces, explicit cloud replacement with stale-write protection, Microsoft provider and account-linking calls, mobile attachment controls, compression, reload and selective backup restoration.
+- `npm run check:manifest` and `git diff --check`: passed. The Firestore rules embedded in the HTML match `firestore.rules`.
+- HTML size: **1,287,098 bytes (1,287.098 KB / 1,256.932 KiB)**.
+- OAuth and Firestore calls are simulated in the browser tests. Staging Microsoft sign-in, linking with a real account, and production Firestore permissions require the provider and rules setup documented in the README.

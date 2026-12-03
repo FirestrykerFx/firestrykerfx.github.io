@@ -4532,6 +4532,14 @@ mark.custom-keyword-highlight:hover {
             .sync-required { max-width:90px; }
         }
 
+        .card-image {
+            display: block;
+            max-width: 100%;
+            max-height: 240px;
+            object-fit: contain;
+            align-self: start;
+            border-radius: 6px;
+        }
 </style>
 
 
@@ -4548,7 +4556,7 @@ mark.custom-keyword-highlight:hover {
         <!-- Grupo Superior: Marca e Módulos Principais -->
         <div class="sidebar-group sidebar-top">
             <div class="sidebar-top-bar">
-                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.2.2 - Clique para ver o Histórico e Novidades">
+                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.3.0 - Clique para ver o Histórico e Novidades">
                     <svg class="header-logo-icon" width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="border-radius:8px; box-shadow:0 2px 8px rgba(0,122,255,0.35); flex-shrink:0;">
                         <defs>
                             <linearGradient id="appleLogoGradSidebar" x1="0" y1="0" x2="1" y2="1">
@@ -4563,7 +4571,7 @@ mark.custom-keyword-highlight:hover {
                     </svg>
                     <div class="sidebar-brand-info">
                         <span class="sidebar-brand-title">Central de Scripts</span>
-                        <span class="sidebar-brand-badge">v3.2.2</span>
+                        <span class="sidebar-brand-badge">v3.3.0</span>
                     </div>
                 </div>
                 <button type="button" class="sidebar-collapse-toggle-btn" id="sidebarCollapseToggleBtn" onclick="toggleSidebarCollapse()" title="Recolher Barra Lateral (Ctrl+B)" aria-label="Recolher Barra Lateral">
@@ -4832,7 +4840,7 @@ mark.custom-keyword-highlight:hover {
             return String(str).replace(/([ #;&,.+*~':"!^$\[\]()=>|\/@])/g, '\\$1');
         }
 
-        const APP_VERSION = '3.2.2';
+        const APP_VERSION = '3.3.0';
         // Localize application dialogs without changing browser APIs or user data.
         function appMessage(message) {
             return window.translateAppMessage ? window.translateAppMessage(message) : message;
@@ -5996,6 +6004,7 @@ mark.custom-keyword-highlight:hover {
     }
 }; /*DATA_END*/
 
+        const CARD_IMAGE_LIMIT = 96 * 1024;
         const OLD_PLACEHOLDER = "Digite seu novo script ou texto aqui...";
         const STORAGE_KEY = 'scripts_dynamic_data_v38';
         const WORKSPACES_STORAGE_KEY = 'scripts_workspaces_v1';
@@ -6494,6 +6503,7 @@ mark.custom-keyword-highlight:hover {
                     favorite: draggedCard.classList.contains('is-favorite'),
                     color: draggedCard.dataset.cardColor || '',
                     copies: parseInt(draggedCard.dataset.copyCount) || 0,
+                    ...cardImageFields(draggedCard),
                     sourceTabId: tabId,
                     sourceTabName: tabName,
                     sourceGroupTitle: colTitle
@@ -6557,7 +6567,8 @@ mark.custom-keyword-highlight:hover {
                 alarm: cardObj.alarm || '',
                 favorite: !!cardObj.favorite,
                 color: cardObj.color || '',
-                copies: parseInt(cardObj.copies) || 0
+                copies: parseInt(cardObj.copies) || 0,
+                ...(isCardImage(cardObj.image) ? {image: cardObj.image} : {})
             });
 
             // 3. Salva áreas de trabalho e sincroniza
@@ -7247,6 +7258,7 @@ mark.custom-keyword-highlight:hover {
                             alarm: typeof i.alarm === 'string' ? i.alarm : '',
                             favorite: !!i.favorite,
                             color: typeof i.color === 'string' ? i.color : '',
+                            ...(isCardImage(i.image) ? {image: i.image} : {}),
                             copies: Number.isFinite(Number(i.copies)) ? Math.max(0, parseInt(i.copies, 10) || 0) : 0
                         };
                     });
@@ -7485,6 +7497,8 @@ mark.custom-keyword-highlight:hover {
             menu.innerHTML = `
                 <button class="card-popover-item" onclick="copyCardDirectLink()">🔗 Copiar Link Direto do Card</button>
                 <button class="card-popover-item hide-on-atendimento" onclick="showCardHistoryDialog()">🕒 Histórico deste Card</button>
+                <button class="card-popover-item hide-on-atendimento" onclick="chooseCardImage()" data-i18n="${card.dataset.cardImage ? 'image.replace' : 'image.add'}">${appUiText(card.dataset.cardImage ? 'image.replace' : 'image.add')}</button>
+                ${card.dataset.cardImage ? `<button class="card-popover-item hide-on-atendimento" onclick="removeCardImage()" data-i18n="image.remove">${appUiText('image.remove')}</button>` : ''}
                 <button class="card-popover-item hide-on-atendimento" onclick="duplicateCurrentCard()">📋 Duplicar Card</button>
                 <button class="card-popover-item" onclick="copyCardRawText()">📄 Copiar Texto Bruto</button>
                 <button class="card-popover-item" onclick="openMoveCardDialog()">📦 Mover para Outra Aba</button>
@@ -7519,7 +7533,7 @@ mark.custom-keyword-highlight:hover {
             const cardColor = activeTargetCard.dataset.cardColor || '';
             const parent = activeTargetCard.parentElement;
 
-            appendCard(parent, { id: createStableId(), text: textarea.value, tags: [...tags], alarm: '', favorite: isFav, color: cardColor, copies: 0 });
+            appendCard(parent, { id: createStableId(), text: textarea.value, tags: [...tags], alarm: '', favorite: isFav, color: cardColor, copies: 0, ...cardImageFields(activeTargetCard) });
             const newCard = parent.lastElementChild;
             parent.insertBefore(newCard, activeTargetCard.nextSibling);
             saveAppData();
@@ -7632,7 +7646,8 @@ mark.custom-keyword-highlight:hover {
                     alarm: cardAlarm,
                     favorite: isFav,
                     color: cardColor,
-                    copies: cardCopies
+                    copies: cardCopies,
+                    ...cardImageFields(activeTargetCard)
                 });
 
                 setWorkspaces(workspacesList);
@@ -7845,7 +7860,15 @@ mark.custom-keyword-highlight:hover {
                     <div class="vm-body" style="padding: 16px 20px; overflow-y: auto;">
                         
                         <div class="changelog-version-card" style="border-color:#22c55e;">
-                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.322">📋 Versão 3.2.2</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">11/11/2026</span></div>
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.330">📋 Versão 3.3.0</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">02/12/2026</span></div>
+                            <ul class="changelog-list">
+                                <li data-i18n="release.sync330">Cópias usam o maior contador. A comparação fica disponível ao importar ou restaurar backups.</li>
+                                <li data-i18n="release.auth330">Login Microsoft e vínculo à conta existente para acessar os mesmos scripts.</li>
+                                <li data-i18n="release.images330">Imagens nos cards com compressão automática, sincronização e inclusão em backups.</li>
+                            </ul>
+                        </div>
+                        <div class="changelog-version-card" style="border-color:#22c55e;">
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.322">📋 Versão 3.2.2</span><span class="changelog-badge">Versão Anterior</span></div><span style="font-size:11px;opacity:0.75;">11/11/2026</span></div>
                             <ul class="changelog-list"><li data-i18n="release.copyCounts">Contadores de cópias sincronizados automaticamente pelo maior valor, sem aparecer como diferenças na comparação.</li></ul>
                         </div>
                         <!-- Versão 3.2.1 -->
@@ -8842,6 +8865,29 @@ mark.custom-keyword-highlight:hover {
 
         /* v3.2.0 — Explicit UI messages, independent documents and safe comparisons. */
         const APP_UI_MESSAGES = {
+            'image.add': ['Anexar imagem', 'Attach image'],
+            'image.replace': ['Substituir imagem', 'Replace image'],
+            'image.remove': ['Remover imagem', 'Remove image'],
+            'image.alt': ['Imagem anexada ao card', 'Image attached to card'],
+            'image.invalid': ['Escolha uma imagem PNG, JPEG ou WebP de até 20 MiB.', 'Choose a PNG, JPEG or WebP image up to 20 MiB.'],
+            'image.capacity': ['O backup excede o limite da nuvem. Reduza a quantidade de imagens ou exporte um backup local.', 'The backup exceeds the cloud limit. Reduce the number of images or export a local backup.'],
+            'image.saveError': ['Não foi possível salvar a imagem no navegador.', 'The image could not be saved in the browser.'],
+            'account.google': ['Entrar com Google', 'Sign in with Google'],
+            'account.microsoft': ['Entrar com Microsoft', 'Sign in with Microsoft'],
+            'account.linkMicrosoft': ['Vincular conta Microsoft', 'Link Microsoft account'],
+            'account.microsoftLinked': ['Conta Microsoft vinculada', 'Microsoft account linked'],
+            'account.emailRequired': ['Entre com uma conta que forneça um endereço de e-mail.', 'Sign in with an account that provides an email address.'],
+            'account.existingLogin': ['Entre pelo provedor que você já usa. Em Minha Conta, escolha Vincular conta Microsoft para acessar os mesmos scripts.', 'Sign in with your existing provider. In My Account, choose Link Microsoft account to access the same scripts.'],
+            'account.microsoftInUse': ['Esta conta Microsoft já está vinculada a outro usuário.', 'This Microsoft account is already linked to another user.'],
+            'account.providerDisabled': ['Este provedor precisa ser ativado no Firebase Authentication.', 'This provider must be enabled in Firebase Authentication.'],
+            'account.popupBlocked': ['Permita janelas pop-up para concluir o vínculo da sua conta.', 'Allow pop-ups to finish linking your account.'],
+            'account.authError': ['Erro ao autenticar.', 'Sign-in failed.'],
+            'account.authUnavailable': ['Não foi possível iniciar a autenticação. Verifique a configuração do Firebase.', 'Authentication is unavailable. Check your Firebase configuration.'],
+            'account.signedOut': ['Você saiu da conta. O aplicativo continua em modo local.', 'You signed out. The app stays available locally.'],
+            'release.330': ['📋 Versão 3.3.0', '📋 Version 3.3.0'],
+            'release.sync330': ['Cópias usam o maior contador. A comparação fica disponível ao importar ou restaurar backups.', 'Copy counts use the highest value. Comparison is available when importing or restoring backups.'],
+            'release.auth330': ['Login Microsoft e vínculo à conta existente para acessar os mesmos scripts.', 'Microsoft sign-in and account linking provide access to existing scripts.'],
+            'release.images330': ['Imagens nos cards com compressão automática, sincronização e inclusão em backups.', 'Card images are automatically compressed, synced and included in backups.'],
             'release.322':['📋 Versão 3.2.2','📋 Version 3.2.2'],
             'release.copyCounts':['Contadores de cópias sincronizados automaticamente pelo maior valor, sem aparecer como diferenças na comparação.','Copy counters sync automatically using the higher value, without appearing as differences in the comparison.'],
             'release.321':['🌐 Versão 3.2.1','🌐 Version 3.2.1'],
@@ -8856,16 +8902,17 @@ mark.custom-keyword-highlight:hover {
             "release.debug": ["Testes automatizados adicionados; corrigido o fuso horário de recorrência e soneca dos alarmes.", "Automated tests added; fixed time zones for recurring reminders and snooze."],
             "release.security": ["Regras candidatas do Firestore e manifesto de atualização preparados para revisão; nenhum serviço foi publicado.", "Candidate Firestore rules and update manifest prepared for review; no service was published."],
 
-            "sync.status.syncing": ["🔄 Sincronizando com a Nuvem do Google...", "🔄 Syncing with Google Cloud..."],
+            "sync.status.syncing": ["🔄 Sincronizando com a nuvem...", "🔄 Syncing with the cloud..."],
             "sync.status.offline": ["⚡ Modo Offline: Dados salvos localmente no navegador.", "⚡ Offline Mode: Data saved locally in the browser."],
             "sync.status.pending": ["💾 Salvo localmente (pendente de envio para a nuvem).", "💾 Saved locally (pending cloud upload)."],
-            "sync.status.review": ["Sincronização pausada para revisão.", "Synchronization paused for review."],
+            "sync.status.review": ["Há diferenças de conteúdo. Este dispositivo e o backup da nuvem mantêm suas versões.", "Content differs. This device and the cloud backup retain their respective versions."],
+            "sync.replaceBackup": ["Ao confirmar, os dados deste dispositivo substituirão o backup da nuvem, inclusive textos diferentes.", "Confirming replaces the cloud backup with this device’s data, including differing text."],
             "sync.status.error": ["⚠️ Falha na sincronização com a Nuvem.", "⚠️ Cloud synchronization failed."],
-            "sync.status.synced": ["🟢 Seus scripts e configurações estão sincronizados na Nuvem do Google.", "🟢 Your scripts and settings are synced to Google Cloud."],
-            "sync.tip.syncing": ["Nuvem do Google: Sincronizando dados...", "Google Cloud: Syncing data..."],
+            "sync.status.synced": ["🟢 Seus scripts e configurações estão sincronizados na nuvem.", "🟢 Your scripts and settings are synced to the cloud."],
+            "sync.tip.syncing": ["nuvem: Sincronizando dados...", "cloud: Syncing data..."],
             "sync.tip.error": ["Aviso: Falha ao sincronizar na Nuvem. Clique para tentar novamente.", "Warning: Cloud sync failed. Click to retry."],
             "sync.tip.pending": ["Alterações locais salvas (sincronização agendada)", "Local changes saved (sync scheduled)"],
-            "sync.tip.synced": ["Nuvem do Google: Sincronizado e Conectado", "Google Cloud: Synced and Connected"],
+            "sync.tip.synced": ["nuvem: Sincronizado e Conectado", "cloud: Synced and Connected"],
             "sync.tip.offline": ["Offline: Alterações sendo salvas no navegador", "Offline: Changes are saved in the browser"],
 
             'validation.missing': ['Preencha os campos obrigatórios antes de copiar.', 'Fill in the required fields before copying.'],
@@ -9043,7 +9090,24 @@ mark.custom-keyword-highlight:hover {
             const counts=new Map();
             for(const payload of payloads)syncCards(payload,(card,path)=>{const n=Number(card.copies);if(Number.isFinite(n)&&n>=0)counts.set(key(card,path),Math.max(counts.get(key(card,path))||0,n));});
             syncCards(result,(card,path)=>{if(counts.has(key(card,path)))card.copies=counts.get(key(card,path));});
-            if(result.workspaces?.length&&result.scripts){const active=result.workspaces.find(ws=>ws.id===(result.activeWorkspaceId||result.settings?.activeWorkspaceId))||result.workspaces[0];result.scripts=JSON.parse(JSON.stringify(active.data));}
+            for (const data of [result.scripts, ...(result.workspaces || []).map(ws => ws.data)]) {
+                for (const tab of Object.values(data || {})) {
+                    if (Array.isArray(tab.items) && Array.isArray(tab.groups)) tab.items = tab.groups.flatMap(group => group.items);
+                }
+            }
+            if (result.workspaces?.length && result.scripts) {
+                const active = result.workspaces.find(ws => ws.id === (result.activeWorkspaceId || result.settings?.activeWorkspaceId)) || result.workspaces[0];
+                // The legacy projection can be compact even when the workspace has tab.items.
+                for (const [tabId, tab] of Object.entries(result.scripts)) {
+                    const groups = active.data[tabId]?.groups;
+                    if (!groups) continue;
+                    groups.forEach((group, groupIndex) => group.items.forEach((item, index) => {
+                        const mirror = tab.groups?.[groupIndex]?.items?.[index];
+                        if (mirror && typeof mirror === 'object' && mirror.id === item.id && item.copies !== undefined) mirror.copies = item.copies;
+                    }));
+                    if (Array.isArray(tab.items) && Array.isArray(tab.groups)) tab.items = tab.groups.flatMap(group => group.items);
+                }
+            }
             return result;
         }
         function persistSyncedCopyCounts(source) {
@@ -9052,6 +9116,20 @@ mark.custom-keyword-highlight:hover {
                 localStorage.setItem(WORKSPACES_STORAGE_KEY,JSON.stringify(merged.workspaces));
                 localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.scripts));
             });
+            const active = merged.workspaces.find(ws => ws.id === merged.activeWorkspaceId);
+            for (const tab of Object.keys(active?.data || {})) {
+                const columns = document.getElementById(tab)?.querySelectorAll('.column');
+                active.data[tab].groups.forEach((group, index) => {
+                    const cards = columns?.[index]?.querySelectorAll('.item-card');
+                    group.items.forEach((item, position) => {
+                        const card = cards?.[position];
+                        if (!card || card.dataset.cardId !== item.id || Number(card.dataset.copyCount) >= item.copies) return;
+                        card.dataset.copyCount = item.copies;
+                        const badge = card.querySelector('.copy-count-badge');
+                        if (badge) badge.textContent = ` (${item.copies}x)`;
+                    });
+                });
+            }
             return merged;
         }
         function cardContent(value) {
@@ -9200,7 +9278,14 @@ mark.custom-keyword-highlight:hover {
                 const before={...buildSyncPayload(),userscripts:getUserscripts(),documentLanguage:getDocumentLanguage()}; const candidate={};
                 // Preview the complete raw backup without writing until confirmation.
                 const data=Object.fromEntries(applicationStorageKeys().map(key=>[key,typeof point.data?.[key]==='string'?point.data[key]:null]));
-                candidate.workspaces=JSON.parse(data[WORKSPACES_STORAGE_KEY]||'[]'); candidate.scripts=JSON.parse(data[STORAGE_KEY]||'{}');
+                candidate.workspaces = JSON.parse(data[WORKSPACES_STORAGE_KEY] || '[]');
+                if (data[STORAGE_KEY]) candidate.scripts = JSON.parse(data[STORAGE_KEY]);
+                else if (candidate.workspaces.length) {
+                    candidate.scripts = (candidate.workspaces.find(ws => ws.id === data[ACTIVE_WORKSPACE_KEY]) || candidate.workspaces[0]).data;
+                } else {
+                    candidate.scripts = before.scripts;
+                    candidate.workspaces = before.workspaces;
+                }
                 for(const [field,key] of Object.entries({customDefaults:VARS_KEY,clients:CLIENTS_KEY,trash:TRASH_STORAGE_KEY,customKeywords:KEYWORDS_STORAGE_KEY,soundConfig:SOUND_STORAGE_KEY}))if(data[key]!==null)candidate[field]=JSON.parse(data[key]);
                 candidate.scratchpad=data[SCRATCHPAD_KEY]||'';
                 candidate.userscripts=JSON.parse(data[USERSCRIPTS_KEY]||'[]');candidate.documentLanguage=data[DOCUMENT_LANGUAGE_KEY]==='en'?'en':'pt-BR';
@@ -9208,27 +9293,22 @@ mark.custom-keyword-highlight:hover {
                 candidate.settings={theme:data[THEME_KEY]||'dark',layout:data[LAYOUT_KEY]||'grid',scale:Number(data[SCALE_KEY]||1),activeWorkspaceId:candidate.activeWorkspaceId,activeTabId:data[ACTIVE_TAB_KEY]||'',alarmConfig:JSON.parse(data[ALARM_CONFIG_KEY]||'null')||before.settings.alarmConfig};
                 showSyncComparison(before,candidate,(selected,selection)=>{
                     if(!selection.selectedKeys.length)return;
-                    if(!selection.allSelected){
-                        const clean=sanitizeFullBackup(validateCloudPayload(selected));
-                        clean.userscripts=selected.userscripts||[];clean.documentLanguage=selected.documentLanguage||'pt-BR';
-                        saveRecoveryPoint();withLocalStorageRollback(()=>restoreFullBackup(clean));location.reload();return;
-                    }
-                    const rollback=Object.fromEntries(Object.keys(data).map(key=>[key,localStorage.getItem(key)]));
+                    const clean = sanitizeFullBackup(validateCloudPayload(selected));
+                    clean.userscripts = selected.userscripts || [];
+                    clean.documentLanguage = selected.documentLanguage || 'pt-BR';
                     saveRecoveryPoint();
-                    try { Object.entries(data).forEach(([key,value])=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value)); }
-                    catch(error){ Object.entries(rollback).forEach(([key,value])=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value)); throw error; }
+                    withLocalStorageRollback(() => restoreFullBackup(clean));
+                    clearSyncCheckpoint();
                     location.reload();
                 });
             });
         }
-        let pendingCloudReview = null;
-        let cloudReviewCommitting = false;
+        let cloudContentPaused = false;
         let acknowledgedRemoteFingerprint = null;
         Object.assign(APP_UI_MESSAGES, {
             'sync.review': ['Escolha as alterações que deseja aplicar', 'Choose which changes to apply'],
             'sync.apply': ['Aplicar seleção', 'Apply selection'],
             'sync.help': ['Marque o que deseja atualizar. O que ficar desmarcado será mantido como está.', 'Select what you want to update. Unchecked items will stay as they are.'],
-            'sync.uploadHelp': ['Escolha a versão que ficará neste dispositivo e na nuvem. Sua versão anterior terá um ponto de recuperação.', 'Choose the version to keep on this device and in the cloud. Your previous version will have a recovery point.'],
             'sync.cards': ['Cards de atendimento', 'Service cards'],
             'sync.preferences': ['Preferências', 'Preferences'],
             'sync.other': ['Áreas, abas e outros dados', 'Workspaces, tabs and other data'],
@@ -9504,7 +9584,7 @@ mark.custom-keyword-highlight:hover {
                 const tab=workspace?.data?.[location?.[1]];
                 const path=[workspace?.name||entry[which+'WorkspaceName'],tab?.name||entry.name,entry[which+'ColumnName']].filter(Boolean).map((text,index)=>['💼 ','📑 ','▦ '][index]+text).join(' › ');
                 const metadata=['id','tags','favorite','color','copies','alarm'].filter(key=>value[key]!==undefined&&value[key]!==''&&(key!=='tags'||value[key].length));
-                return `<div class="sync-card-path">${data(path)}</div><div class="sync-card-text" data-user-content="true">${safe(value.text||'')}</div>${metadata.length?`<dl class="sync-friendly-fields">${metadata.map(key=>`<div><dt data-i18n="sync.field.${key}">${appUiText('sync.field.'+key)}</dt><dd>${data(syncFriendlyValue(value[key],key,payload))}</dd></div>`).join('')}</dl>`:''}`;
+                return `<div class="sync-card-path">${data(path)}</div><div class="sync-card-text" data-user-content="true">${safe(value.text||'')}</div>${isCardImage(value.image) ? `<img class="card-image" loading="lazy" data-i18n-alt="image.alt" src="${value.image}" alt="${safe(appUiText('image.alt'))}">` : ''}${metadata.length?`<dl class="sync-friendly-fields">${metadata.map(key=>`<div><dt data-i18n="sync.field.${key}">${appUiText('sync.field.'+key)}</dt><dd>${data(syncFriendlyValue(value[key],key,payload))}</dd></div>`).join('')}</dl>`:''}`;
             }
             if(entry.kind==='client')return `<dl class="sync-friendly-fields">${['name','contact','alarm','recurrence','status','obs'].filter(key=>value[key]!==undefined).map(key=>`<div><dt data-i18n="sync.field.${key}">${appUiText('sync.field.'+key)}</dt><dd>${data(syncFriendlyValue(value[key],key,payload))}</dd></div>`).join('')}</dl>`;
             if(entry.kind==='customDefaults')return `<div class="sync-variable-list">${Object.entries(value||{}).map(([key,item])=>`<div><strong data-user-content="true">${safe('('+key+')')}</strong><div class="sync-value" data-user-content="true">${safe(typeof item==='object'?item.val:item)}</div><small>${safe(syncFriendlyValue(typeof item==='object'?item.mode:'auto','mode',payload))}</small></div>`).join('')}</div>`;
@@ -9518,7 +9598,6 @@ mark.custom-keyword-highlight:hover {
             return `<div class="sync-value" data-user-content="true">${safe(syncFriendlyValue(value,entry.kind,payload))}</div>`;
         }
         function showSyncComparison(before, after, onConfirm, options = {}) {
-            if(options.cloudReview)pendingCloudReview={before,after,onConfirm,options};
             const clone=value=>JSON.parse(JSON.stringify(value));
             const current=clone(before),proposed=clone(effectiveSyncPayload(before,after));
             const baseline=syncFingerprint(buildSyncPayload()),comparison=buildSyncComparison(current,proposed);
@@ -9529,7 +9608,7 @@ mark.custom-keyword-highlight:hover {
                 return `<article class="sync-change-card" data-sync-entry="${index}" data-change="${entry.change}"><label class="sync-change-heading"><input type="checkbox" data-sync-choice="${index}" aria-describedby="sync-entry-title-${index}"><span class="sync-change-heading-text"><span class="sync-change-badge" data-i18n="sync.change.${entry.change}">${appUiText('sync.change.'+entry.change)}</span><strong id="sync-entry-title-${index}" ${titleKey?`data-i18n="${titleKey}"`:'data-user-content="true"'}>${safe(title)}</strong></span><span class="sync-required" hidden data-i18n="sync.dependency">${appUiText('sync.dependency')}</span></label><div class="sync-preview-columns"><section class="sync-preview"><div class="sync-preview-label" data-i18n="sync.current">${appUiText('sync.current')}</div><div data-sync-preview="before-${index}">${syncPreviewHtml(entry,'before',current)}</div></section><section class="sync-preview sync-proposed"><div class="sync-preview-label" data-i18n="sync.proposed">${appUiText('sync.proposed')}</div><div data-sync-preview="after-${index}">${syncPreviewHtml(entry,'after',proposed)}</div></section></div></article>`;
             }
             const groups=[['sync.cards',entry=>entry.kind==='card'],['sync.field.clients',entry=>entry.kind==='client'],['sync.preferences',entry=>entry.kind==='setting'],['sync.other',entry=>!['card','client','setting'].includes(entry.kind)]];
-            const content=`<div class="sync-review-intro"><p data-i18n="${options.direction==='upload'?'sync.uploadHelp':'sync.help'}">${appUiText(options.direction==='upload'?'sync.uploadHelp':'sync.help')}</p><small data-i18n="sync.recovery">${appUiText('sync.recovery')}</small></div><div class="sync-change-totals">${Object.entries(comparison.counts).map(([key,count])=>`<span class="sync-total-pill"><b>${count}</b> <span data-i18n="sync.${key}">${appUiText('sync.'+key)}</span></span>`).join('')}</div>${comparison.entries.length?`<div class="sync-review-tools"><label class="sync-search"><span data-i18n="sync.search">${appUiText('sync.search')}</span><input type="search" data-sync-search></label><div class="sync-bulk"><button type="button" class="var-modal-btn" data-sync-select-visible data-i18n="sync.selectVisible">${appUiText('sync.selectVisible')}</button><button type="button" class="var-modal-btn" data-sync-clear data-i18n="sync.clear">${appUiText('sync.clear')}</button></div></div><p class="sync-delete-notice" data-i18n="sync.deleteNotice">${appUiText('sync.deleteNotice')}</p>${groups.map(([key,filter])=>{const entries=comparison.entries.map((entry,index)=>({entry,index})).filter(({entry})=>filter(entry));return entries.length?`<section class="sync-review-group"><h3 data-i18n="${key}">${appUiText(key)}</h3>${entries.map(({entry,index})=>entryHtml(entry,index)).join('')}</section>`:''}).join('')}<p hidden data-sync-empty data-i18n="sync.noResults">${appUiText('sync.noResults')}</p>`:`<p data-i18n="sync.none">${appUiText('sync.none')}</p>`}`;
+            const content=`<div class="sync-review-intro"><p data-i18n="sync.help">${appUiText('sync.help')}</p><small data-i18n="sync.recovery">${appUiText('sync.recovery')}</small></div><div class="sync-change-totals">${Object.entries(comparison.counts).map(([key,count])=>`<span class="sync-total-pill"><b>${count}</b> <span data-i18n="sync.${key}">${appUiText('sync.'+key)}</span></span>`).join('')}</div>${comparison.entries.length?`<div class="sync-review-tools"><label class="sync-search"><span data-i18n="sync.search">${appUiText('sync.search')}</span><input type="search" data-sync-search></label><div class="sync-bulk"><button type="button" class="var-modal-btn" data-sync-select-visible data-i18n="sync.selectVisible">${appUiText('sync.selectVisible')}</button><button type="button" class="var-modal-btn" data-sync-clear data-i18n="sync.clear">${appUiText('sync.clear')}</button></div></div><p class="sync-delete-notice" data-i18n="sync.deleteNotice">${appUiText('sync.deleteNotice')}</p>${groups.map(([key,filter])=>{const entries=comparison.entries.map((entry,index)=>({entry,index})).filter(({entry})=>filter(entry));return entries.length?`<section class="sync-review-group"><h3 data-i18n="${key}">${appUiText(key)}</h3>${entries.map(({entry,index})=>entryHtml(entry,index)).join('')}</section>`:''}).join('')}<p hidden data-sync-empty data-i18n="sync.noResults">${appUiText('sync.noResults')}</p>`:`<p data-i18n="sync.none">${appUiText('sync.none')}</p>`}`;
             const modal=createAccessibleModal({id:'syncComparisonModal',title:appUiText('sync.review'),contentHtml:content,footerHtml:`<div class="sync-selection-count" role="status" aria-live="polite"><span data-i18n="sync.selected">${appUiText('sync.selected')}</span>: <b data-sync-count>0</b> <span data-i18n="sync.total">${appUiText('sync.total')}</span> ${comparison.entries.length}</div><button type="button" class="var-modal-btn" data-sync-cancel data-i18n="sync.cancel">${appUiText('sync.cancel')}</button><button type="button" class="var-modal-btn" data-sync-keep-current data-i18n="sync.keepCurrent">${appUiText('sync.keepCurrent')}</button><button type="button" class="var-modal-btn var-modal-btn-confirm" data-sync-apply data-i18n="sync.apply">${appUiText('sync.apply')}</button>`,width:'min(1000px,95vw)'});
             modal.overlay.classList.add('sync-review');
             const body=modal.overlay.querySelector('.vm-body');body.classList.add('sync-review-body');
@@ -9572,13 +9651,11 @@ mark.custom-keyword-highlight:hover {
                 committing=true;modal.overlay.setAttribute('aria-busy','true');button.dataset.i18n='sync.applying';button.textContent=appUiText('sync.applying');
                 modal.overlay.querySelectorAll('button,input').forEach(control=>control.disabled=true);
                 try{
-                    cloudReviewCommitting=!!options.cloudReview;
                     const result=mergeSelectedSyncChanges(current,proposed,selected,comparison);
                     await onConfirm(result,{allSelected:selected.size===comparison.entries.length,selectedKeys:[...selected]});
-                    if(options.cloudReview)pendingCloudReview=null;
                     modal.closeModal();
                 }catch(error){button.dataset.i18n='sync.apply';button.textContent=appUiText('sync.apply');modal.overlay.querySelectorAll('button,input').forEach(control=>control.disabled=false);update();appAlert(error.message||appUiText('sync.error'));}
-                finally{cloudReviewCommitting=false;committing=false;modal.overlay.removeAttribute('aria-busy');}
+                finally{committing=false;modal.overlay.removeAttribute('aria-busy');}
             };
             button.onclick=()=>confirmSelection();
             modal.overlay.querySelector('[data-sync-keep-current]').onclick=()=>confirmSelection(true);
@@ -9630,6 +9707,7 @@ mark.custom-keyword-highlight:hover {
                 if(payload[key]!==undefined && (!Array.isArray(payload[key])||payload[key].length>limit))return fail('Lista inválida: '+key);
             }
             for(const item of payload.trash||[])if(!item||typeof item.id!=='string'||!/^[A-Za-z0-9_-]{1,120}$/.test(item.id)||typeof item.text!=='string')return fail('Card da lixeira inválido.');
+            for (const item of payload.trash || []) if (item.image !== undefined && !isCardImage(item.image)) return fail(appUiText('image.invalid'));
             for(const item of payload.customKeywords||[])if(!item||typeof item.word!=='string'||item.word.length>120)return fail('Palavra-chave inválida.');
             for(const item of payload.customKeywords||[])for(const key of ['color','bg'])if(item[key] && !/^(#[0-9a-f]{3,8}|rgba?\([0-9., %]+\))$/i.test(item[key]))return fail('Cor inválida.');
             for(const client of payload.clients||[])if(!client||typeof client.name!=='string'||(client.contact!==undefined&&typeof client.contact!=='string')||!['pending','done',undefined].includes(client.status)||!['none','daily','weekly','monthly',undefined].includes(client.recurrence))return fail('Cliente inválido.');
@@ -9680,7 +9758,7 @@ mark.custom-keyword-highlight:hover {
         }
         function applyCloudDataToLocal(data) {
             const clean=validateCloudPayload(data);
-            const remoteFingerprint=syncFingerprint(clean);
+            const remoteFingerprint=syncContentFingerprint(clean);
             saveRecoveryPoint();
             const result=withLocalStorageRollback(()=>applyCloudDataToLocalUnsafe(clean));
             pendingSyncPayload=null;clearTimeout(syncRetryTimer);syncRetryCount=0;acknowledgedRemoteFingerprint=remoteFingerprint;
@@ -9689,36 +9767,121 @@ mark.custom-keyword-highlight:hover {
 
         async function acceptReviewedCloudData(data, teamDefault=false, selectedData=data) {
             if(!currentUser||!firebaseDb)throw new Error(appUiText('sync.error'));
+            const uid = currentUser.uid;
             const reference=teamDefault?firebaseDb.collection('templates').doc('default_scripts'):firebaseDb.collection('users').doc(currentUser.uid).collection('settings').doc('app_data');
             const snap=await reference.get();
-            if(!snap.exists||syncFingerprint(validateCloudPayload(snap.data()))!==syncFingerprint(data))throw new Error(appUiText('sync.stale'));
-            selectedData=mergeCardCopyCounts(selectedData,buildSyncPayload(),validateCloudPayload(snap.data()));
-            applyCloudDataToLocal(selectedData);
-            acknowledgedRemoteFingerprint=syncFingerprint(data);
-            if(syncFingerprint(selectedData)!==syncFingerprint(data)||stableSerialize(selectedData)!==stableSerialize(data)){localRevision=Math.max(localRevision,Number(data.revision)||0);markLocalChange();syncToCloudDebounced();}
+            if(currentUser?.uid !== uid || !snap.exists||syncFingerprint(validateCloudPayload(snap.data()))!==syncFingerprint(data))throw new Error(appUiText('sync.stale'));
+            const fresh = validateCloudPayload(snap.data());
+            const selected = mergeCardCopyCounts(selectedData, buildSyncPayload(), fresh);
+            applyCloudDataToLocal(selected);
+            clearSyncCheckpoint();
+            await syncFromCloud();
         }
-        async function commitReviewedUpload(expectedRemote, selectedData) {
-            if(!currentUser||!firebaseDb)throw new Error(appUiText('sync.error'));
-            const reference=firebaseDb.collection('users').doc(currentUser.uid).collection('settings').doc('app_data');
-            const latest=await reference.get();
-            const fresh=latest.exists?validateCloudPayload(latest.data()):{workspaces:[],scripts:{}};
-            if(syncFingerprint(fresh)!==syncFingerprint(expectedRemote))throw new Error(appUiText('sync.stale'));
-            selectedData=mergeCardCopyCounts(selectedData,buildSyncPayload(),fresh);
-            applyCloudDataToLocal(selectedData);
-            acknowledgedRemoteFingerprint=syncFingerprint(fresh);
-            markLocalChange();
-            if(!await syncToCloud())throw new Error(appUiText('sync.error'));
+
+        async function commitReviewedUpload(expectedRemote, local, uid = currentUser?.uid) {
+            if (!uid || currentUser?.uid !== uid || !firebaseDb) throw new Error(appUiText('sync.error'));
+            const reference = firebaseDb.collection('users').doc(uid).collection('settings').doc('app_data');
+            let committed;
+            await firebaseDb.runTransaction(async transaction => {
+                const latest = await transaction.get(reference);
+                if (currentUser?.uid !== uid) throw new Error(appUiText('sync.error'));
+                const fresh = latest.exists ? validateCloudPayload(latest.data()) : null;
+                if ((fresh ? syncFingerprint(fresh) : null) !== expectedRemote) throw new Error(appUiText('sync.stale'));
+                committed = compactCloudPayload(mergeCardCopyCounts(local, fresh || {}));
+                checkCloudPayloadSize(committed);
+                transaction.set(reference, committed);
+            });
+            if (currentUser?.uid !== uid) return;
+            persistSyncedCopyCounts(committed);
+            await rememberSyncCheckpoint(uid, committed);
+            if (currentUser?.uid !== uid) return;
+            cloudContentPaused = false;
+            localStorage.setItem(LAST_SYNC_TIME_KEY, new Date().toISOString());
+            updateSyncStatusUI('synced');
         }
         function syncFingerprint(payload) {
-            const {updatedAt, revision, deviceId, updatedBy, ...data} = payload;
-            const clean=JSON.parse(JSON.stringify(data));
-            syncCards(clean,card=>delete card.copies);
-            if(clean.scripts)syncCards({scripts:clean.scripts},card=>delete card.copies);
-            return stableSerialize(clean);
+            const {updatedAt, revision, deviceId, updatedBy, ...data} = compactCloudPayload(payload);
+            syncCards(data, card => delete card.copies);
+            if (data.scripts) syncCards({scripts: data.scripts}, card => delete card.copies);
+            return stableSerialize(data);
         }
+
+        function syncContentFingerprint(payload) {
+            const copy = JSON.parse(JSON.stringify(payload));
+            // The active view and duplicated legacy scripts are device-specific projections.
+            if (copy.workspaces?.length) {
+                delete copy.scripts;
+                delete copy.tabOrder;
+                copy.workspaces = copy.workspaces.map(({id, name, icon, color, tabOrder, data}) => ({
+                    id, name, icon, color, tabOrder, data: normalizeData(data)
+                }));
+            } else if (copy.scripts) normalizeData(copy.scripts);
+            delete copy.schemaVersion;
+            delete copy.activeWorkspaceId;
+            delete copy.settings?.activeWorkspaceId;
+            delete copy.settings?.activeTabId;
+            return syncFingerprint(copy);
+        }
+
+        const SYNC_CHECKPOINT_KEY = 'scripts_cloud_checkpoint_v1';
+
+        function readSyncCheckpoint(uid) {
+            try {
+                const checkpoint = JSON.parse(localStorage.getItem(SYNC_CHECKPOINT_KEY));
+                return checkpoint?.uid === uid ? checkpoint.digest : null;
+            } catch {
+                return null;
+            }
+        }
+
+        async function digestSyncContent(content) {
+            if (!globalThis.crypto?.subtle) return null;
+            const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+            return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function rememberSyncCheckpoint(uid, payload) {
+            const content = syncContentFingerprint(payload);
+            acknowledgedRemoteFingerprint = content;
+            try {
+                const digest = await digestSyncContent(content);
+                if (digest && currentUser?.uid === uid) {
+                    localStorage.setItem(SYNC_CHECKPOINT_KEY, JSON.stringify({uid, digest}));
+                }
+            } catch (error) {
+                console.warn('Não foi possível persistir o ponto de sincronização:', error);
+            }
+        }
+
+        function clearSyncCheckpoint() {
+            acknowledgedRemoteFingerprint = null;
+            localStorage.removeItem(SYNC_CHECKPOINT_KEY);
+        }
+
+        function compactCloudPayload(payload) {
+            const copy = JSON.parse(JSON.stringify(payload));
+            function removeLegacyItems(data) {
+                for (const tab of Object.values(data || {})) if (Array.isArray(tab.groups)) delete tab.items;
+            }
+            removeLegacyItems(copy.scripts);
+            for (const workspace of copy.workspaces || []) {
+                removeLegacyItems(workspace.data);
+                for (const snapshot of workspace.history || []) removeLegacyItems(snapshot.data);
+            }
+            return copy;
+        }
+
+        function checkCloudPayloadSize(payload) {
+            if (new TextEncoder().encode(JSON.stringify(payload)).length > 900 * 1024) {
+                const error = new Error(appUiText('image.capacity'));
+                error.code = 'app/cloud-size';
+                throw error;
+            }
+        }
+
         function effectiveSyncPayload(before, after) {
             const result={...before,...after,settings:{...(before.settings||{}),...(after.settings||{})}};
-            if (!Array.isArray(after.workspaces) && after.scripts && Array.isArray(before.workspaces)) {
+            if (!after.workspaces?.length && after.scripts && Array.isArray(before.workspaces)) {
                 result.workspaces=JSON.parse(JSON.stringify(before.workspaces));
                 const active=result.workspaces.find(w=>w.id===before.activeWorkspaceId)||result.workspaces[0];
                 if(active) { active.data=after.scripts; if(after.tabOrder)active.tabOrder=after.tabOrder; }
@@ -11049,6 +11212,129 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                 : `card-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
         }
 
+        function isCardImage(value) {
+            return typeof value === 'string' && value.length <= CARD_IMAGE_LIMIT &&
+                /^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/|webp;base64,UklGR)[A-Za-z0-9+/]*={0,2}$/.test(value);
+        }
+
+        function cardImageFields(card) {
+            const image = card.dataset.cardImage;
+            return isCardImage(image) ? {image} : {};
+        }
+
+        function renderCardImage(card, image) {
+            card.querySelector('.card-image')?.remove();
+            if (!image) {
+                delete card.dataset.cardImage;
+                return;
+            }
+            card.dataset.cardImage = image;
+            const preview = document.createElement('img');
+            preview.className = 'card-image';
+            preview.alt = appUiText('image.alt');
+            preview.dataset.i18nAlt = 'image.alt';
+            preview.loading = 'lazy';
+            preview.src = image;
+            card.querySelector('.card-actions').before(preview);
+        }
+
+        function blobDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function compressCardImage(file) {
+            if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
+                throw new Error(appUiText('image.invalid'));
+            }
+            const bitmap = await createImageBitmap(file);
+            try {
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                context.imageSmoothingQuality = 'high';
+                let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+                if (scale === 1 && file.size <= CARD_IMAGE_LIMIT * 0.75) {
+                    const original = await blobDataUrl(file);
+                    if (isCardImage(original)) return original;
+                }
+                for (; scale >= 0.02; scale *= 0.75) {
+                    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                    const lossless = canvas.toDataURL('image/png');
+                    if (isCardImage(lossless)) return lossless;
+                    for (const quality of [0.92, 0.84, 0.76]) {
+                        const compressed = canvas.toDataURL('image/webp', quality);
+                        if (isCardImage(compressed)) return compressed;
+                    }
+                }
+            } finally {
+                bitmap.close();
+            }
+            throw new Error(appUiText('image.invalid'));
+        }
+
+        function updateStoredCard(card, update, validate) {
+            // A new card or a pending structural edit may still live only in the DOM.
+            if (saveTimer !== null) saveAppData();
+            const payload = buildSyncPayload();
+            const workspace = payload.workspaces.find(ws => ws.id === payload.activeWorkspaceId);
+            const tabId = card.closest('.tab-content')?.id;
+            const item = workspace?.data[tabId]?.groups.flatMap(group => group.items)
+                .find(item => item.id === card.dataset.cardId);
+            if (!item) throw new Error(appUiText('image.saveError'));
+            update(item);
+            payload.scripts = workspace.data;
+            validate?.(payload);
+            withLocalStorageRollback(() => {
+                localStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify(payload.workspaces));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload.scripts));
+            });
+            markLocalChange();
+            syncToCloudDebounced();
+        }
+
+        function setCardImage(card, image) {
+            if (!card?.isConnected) return;
+            try {
+                updateStoredCard(card, item => {
+                    if (image) item.image = image;
+                    else delete item.image;
+                }, image ? payload => checkCloudPayloadSize(compactCloudPayload(payload)) : undefined);
+                renderCardImage(card, image);
+                updateStorageIndicator();
+                scheduleCompanionRefresh();
+            } catch (error) {
+                appAlert(appUiText(error.code === 'app/cloud-size' ? 'image.capacity' : 'image.saveError'));
+            }
+        }
+
+        function chooseCardImage() {
+            const card = activeTargetCard;
+            closeAllHeaderDropdowns();
+            if (!card) return;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/png,image/jpeg,image/webp';
+            input.onchange = async () => {
+                const file = input.files[0];
+                if (!file) return;
+                try { setCardImage(card, await compressCardImage(file)); }
+                catch { appAlert(appUiText('image.invalid')); }
+            };
+            input.click();
+        }
+
+        function removeCardImage() {
+            const card = activeTargetCard;
+            closeAllHeaderDropdowns();
+            setCardImage(card, '');
+        }
+
         function ensureItemId(item) {
             if (!item) return { id: createStableId(), text: '' };
             if (typeof item === 'string') {
@@ -11824,6 +12110,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
         function saveAppData() {
             clearTimeout(saveTimer);
+            saveTimer = null;
             if (!document.querySelector('.tab')) return;
             const newData = {};
             const domTabOrder = [];
@@ -11850,7 +12137,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                             const favorite = card.classList.contains('is-favorite');
                             const color = card.dataset.cardColor || '';
                             const copies = parseInt(card.dataset.copyCount) || 0;
-                            items.push({ id, text, tags, alarm, favorite, color, copies });
+                            items.push({ id, text, tags, alarm, favorite, color, copies, ...cardImageFields(card) });
                         });
                         groups.push({
                             title: col.querySelector('.col-title').value,
@@ -12046,6 +12333,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                         favorite: newCard.classList.contains('is-favorite'),
                         color: newCard.dataset.cardColor || '',
                         copies: parseInt(newCard.dataset.copyCount) || 0,
+                        ...cardImageFields(newCard),
                         sourceTabId: tabId,
                         sourceTabName: tabName,
                         sourceGroupTitle: colTitle
@@ -12240,6 +12528,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             newCard.appendChild(pre);
             newCard.appendChild(textarea);
             newCard.appendChild(actionsDiv);
+            if (isCardImage(itemData.image)) renderCardImage(newCard, itemData.image);
 
             container.appendChild(newCard);
         }
@@ -12999,7 +13288,11 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             card.dataset.copyCount = newCount;
             const badge = button.querySelector('.copy-count-badge');
             if (badge) badge.textContent = ` (${newCount}x)`;
-            saveAppDataDebounced();
+            try {
+                updateStoredCard(card, item => { item.copies = Math.max(Number(item.copies) || 0, newCount); });
+            } catch (error) {
+                console.warn('Falha ao salvar contador de cópias:', error);
+            }
 
             recordScriptUsage();
             addRecentCopy(resolved);
@@ -13013,14 +13306,14 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                     button.innerHTML = `✓ Copiado<span class="copy-count-badge">${badgeText}</span>`;
                     setTimeout(() => {
                         button.classList.remove('copied');
-                        button.innerHTML = `Copiar<span class="copy-count-badge">${badgeText}</span>`;
+                        button.innerHTML = `Copiar<span class="copy-count-badge"> (${Number(card.dataset.copyCount)}x)</span>`;
                     }, 1400);
                 } else {
                     button.classList.add('copy-failed');
                     button.innerHTML = `Falha<span class="copy-count-badge">${badgeText}</span>`;
                     setTimeout(() => {
                         button.classList.remove('copy-failed');
-                        button.innerHTML = `Copiar<span class="copy-count-badge">${badgeText}</span>`;
+                        button.innerHTML = `Copiar<span class="copy-count-badge"> (${Number(card.dataset.copyCount)}x)</span>`;
                     }, 1400);
                 }
 
@@ -13692,6 +13985,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                             if (txt.length > MAX_TEXT_LEN) {
                                 return { valid: false, reason: `Card na aba "${tab.name}" excede o limite de ${MAX_TEXT_LEN} caracteres.` };
                             }
+                            if (item.image !== undefined && !isCardImage(item.image)) return {valid:false, reason:appUiText('image.invalid')};
                             if (item.color && !ALLOWED_COLORS.includes(item.color)) item.color = '';
                             if (item.alarm && typeof item.alarm !== 'string') item.alarm = '';
                             if (item.copies !== undefined && (typeof item.copies !== 'number' || isNaN(item.copies) || item.copies < 0)) item.copies = 0;
@@ -13924,7 +14218,8 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                     const parsed = JSON.parse(e.target.result);
 
                     // Validação abrangente de limites, tipos e integridade
-                    const validation = validateImportPayload(parsed);
+                    const workspaceExport = parsed?.type === 'CENTRAL_DE_SCRIPTS_WORKSPACE_EXPORT';
+                    const validation = validateImportPayload(workspaceExport ? parsed.workspace?.data : parsed);
                     if (!validation.valid) {
                         appAlert('⚠️ ' + validation.reason);
                         return;
@@ -13932,23 +14227,23 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
                     // Cenário 1: Backup Completo Versionado
                     if (parsed && parsed.type === 'CENTRAL_DE_SCRIPTS_FULL_BACKUP' && parsed.scripts) {
-                        if (!appConfirm(`Importar Backup Completo (v${parsed.version || '2.x'}) gravado em ${new Date(parsed.exportedAt || Date.now()).toLocaleString()}?\n\nIsso restaurará scripts, abas, clientes, variáveis e preferências.`)) return;
-
-                        const clean = sanitizeFullBackup(validation.sanitizedData || parsed);
-                        saveRecoveryPoint();
-                        withLocalStorageRollback(()=>restoreFullBackup(clean));
-                        markLocalChange();
-                        loadAppData();
-                        updateStorageIndicator();
-                        updateUndoButton();
-                        initAlarmConfigUI();
-                        syncToCloudDebounced();
-
-                        if (typeof showToast === 'function') {
+                        const before = {...buildSyncPayload(), userscripts:getUserscripts(), documentLanguage:getDocumentLanguage()};
+                        const clean = sanitizeFullBackup(validation.sanitizedData);
+                        showSyncComparison(before, clean, (selected, selection) => {
+                            if (!selection.selectedKeys.length) return;
+                            const restored = sanitizeFullBackup(selected);
+                            if (!selection.selectedKeys.includes('userscripts')) restored.userscripts = before.userscripts;
+                            saveRecoveryPoint();
+                            withLocalStorageRollback(() => restoreFullBackup(restored));
+                            clearSyncCheckpoint();
+                            markLocalChange();
+                            loadAppData();
+                            updateStorageIndicator();
+                            updateUndoButton();
+                            initAlarmConfigUI();
+                            syncToCloudDebounced();
                             showToast('✅ Backup completo restaurado com sucesso!', 'success');
-                        } else {
-                            appAlert('✅ Backup completo restaurado com sucesso!');
-                        }
+                        });
                         return;
                     }
 
@@ -13960,13 +14255,13 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                     let importedTabOrder = [];
 
                     if (parsed && parsed.type === 'CENTRAL_DE_SCRIPTS_WORKSPACE_EXPORT' && parsed.workspace && parsed.workspace.data) {
-                        importedWsData = parsed.workspace.data;
+                        importedWsData = validation.sanitizedData;
                         importedWsName = parsed.workspace.name || 'Área Importada';
                         importedWsIcon = parsed.workspace.icon || '📁';
                         importedWsColor = parsed.workspace.color || '#007aff';
                         importedTabOrder = parsed.workspace.tabOrder || Object.keys(importedWsData);
                     } else if (isValidData(parsed)) {
-                        importedWsData = parsed;
+                        importedWsData = validation.sanitizedData;
                         importedWsName = file.name.replace(/\.json$/i, '').replace(/^scripts_somente_/i, '').replace(/^area_/i, '') || 'Scripts Importados';
                         importedTabOrder = Object.keys(parsed);
                     } else if (parsed && parsed.scripts && isValidData(parsed.scripts)) {
@@ -15200,6 +15495,15 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                     renderCompanionList();
                 }
             });
+            if (isCardImage(item.image)) {
+                const preview = doc.createElement('img');
+                preview.className = 'card-image';
+                preview.alt = appUiText('image.alt');
+                preview.loading = 'lazy';
+                preview.src = item.image;
+                preview.style.cssText = 'display:block; max-width:100%; max-height:160px; object-fit:contain;';
+                card.appendChild(preview);
+            }
             card.appendChild(pinBtn);
 
             // 4. Clique em qualquer área do Card copia diretamente com preenchimento de variáveis
@@ -15671,7 +15975,9 @@ console.log('Userscript carregado');`;
             if (document.querySelector('.update-overlay')) return;
             const overlay = document.createElement('div');
             overlay.className = 'update-overlay';
-            const notes = Array.isArray(manifest.changelog) ? manifest.changelog.map(x => '• ' + x).join('\n') : (manifest.changelog || '');
+            const changelog = getAppLanguage() === 'pt-BR' && Array.isArray(manifest.changelogPtBr)
+                ? manifest.changelogPtBr : manifest.changelog;
+            const notes = Array.isArray(changelog) ? changelog.map(x => '• ' + x).join('\n') : (changelog || '');
             overlay.innerHTML = `
                 <div class="update-box">
                     <div class="update-title">🔄 Nova versão disponível</div>
@@ -15798,6 +16104,7 @@ console.log('Userscript carregado');`;
         let firebaseDb = null;
         let currentUser = null;
         let currentUserProfile = null;
+        let currentSignInProvider = null;
         let isCloudSyncing = false;
         let cloudSyncDebounceTimer = null;
 
@@ -15827,6 +16134,7 @@ console.log('Userscript carregado');`;
                 } catch(e) {}
 
                 firebaseAuth.onAuthStateChanged(handleAuthStateChanged);
+                firebaseAuth.getRedirectResult().catch(reportSignInError);
                 console.log('Firebase inicializado com sucesso.');
                 return true;
             } catch (err) {
@@ -15858,7 +16166,12 @@ console.log('Userscript carregado');`;
             }
         }
 
-        function isVerifiedGoogleUser(user) { return !!(user && user.emailVerified === true && Array.isArray(user.providerData) && user.providerData.some(provider=>provider.providerId==='google.com')); }
+        function isVerifiedGoogleUser(user) {
+            if (user?.emailVerified !== true) return false;
+            return user === currentUser && typeof user.getIdTokenResult === 'function'
+                ? currentSignInProvider === 'google.com'
+                : user.providerData?.some(provider => provider.providerId === 'google.com') === true;
+        }
 
         function isCurrentUserAdmin() {
             if (!isVerifiedGoogleUser(currentUser) || currentUserProfile?.status==='blocked') return false;
@@ -15889,8 +16202,8 @@ console.log('Userscript carregado');`;
                     const dotClass = isCloudSyncing ? 'syncing' : (syncStatus === 'error' ? 'error' : (syncStatus === 'pending' ? 'pending' : 'online'));
 
                     const avatarHtml = photo
-                        ? `<div class="auth-avatar-wrapper"><img src="${safeImageUrl(photo)}" class="firebase-auth-avatar" alt="Foto" referrerpolicy="no-referrer"><span class="auth-status-dot ${dotClass}" title="Nuvem do Google: Conectado"></span></div>`
-                        : `<div class="auth-avatar-wrapper"><span class="firebase-auth-initial">${esc(firstName[0].toUpperCase())}</span><span class="auth-status-dot ${dotClass}" title="Nuvem do Google: Conectado"></span></div>`;
+                        ? `<div class="auth-avatar-wrapper"><img src="${safeImageUrl(photo)}" class="firebase-auth-avatar" alt="Foto" referrerpolicy="no-referrer"><span class="auth-status-dot ${dotClass}" title="nuvem: Conectado"></span></div>`
+                        : `<div class="auth-avatar-wrapper"><span class="firebase-auth-initial">${esc(firstName[0].toUpperCase())}</span><span class="auth-status-dot ${dotClass}" title="nuvem: Conectado"></span></div>`;
 
                     btn.innerHTML = `
                         ${avatarHtml}
@@ -15954,12 +16267,29 @@ console.log('Userscript carregado');`;
         }
 
         async function handleAuthStateChanged(user) {
-            if(currentUser?.uid!==user?.uid){pendingCloudReview=null;acknowledgedRemoteFingerprint=null;pendingSyncPayload=null;clearTimeout(syncRetryTimer);}
+            if(currentUser?.uid!==user?.uid){clearTimeout(cloudSyncDebounceTimer);cloudContentPaused=false;acknowledgedRemoteFingerprint=null;pendingSyncPayload=null;clearTimeout(syncRetryTimer);}
             currentUser = user;
+            currentUserProfile = null;
+            currentSignInProvider = null;
             updateAuthUI();
             if (user) {
                 console.log('Usuário autenticado:', user.email);
-                const emailLower = (user.email || '').toLowerCase().trim();
+                if (typeof user.getIdTokenResult === 'function') {
+                    try {
+                        const token = await user.getIdTokenResult();
+                        if (currentUser !== user) return;
+                        currentSignInProvider = token.signInProvider;
+                    } catch (error) {
+                        console.warn('Falha ao verificar o provedor da sessão:', error);
+                        return;
+                    }
+                }
+                if (!user.email) {
+                    appAlert(appUiText('account.emailRequired'));
+                    await firebaseAuth.signOut();
+                    return;
+                }
+                const emailLower = user.email.toLowerCase().trim();
                 const isAdminEmail = isVerifiedGoogleUser(user) && DEFAULT_ADMIN_EMAILS.some(a => a.toLowerCase().trim() === emailLower);
 
                 try {
@@ -15972,6 +16302,7 @@ console.log('Userscript carregado');`;
                     } catch(readErr) {
                         console.warn('Aviso ao consultar perfil inicial no Firestore:', readErr);
                     }
+                    if (currentUser !== user) return;
                     const now = new Date().toISOString();
 
                     const existingData = (userDoc && userDoc.exists) ? userDoc.data() : {};
@@ -16025,8 +16356,10 @@ console.log('Userscript carregado');`;
                     console.log('Perfil de usuário salvo com sucesso no Firestore:', user.email);
 
                     // Sincroniza da nuvem para o navegador
-                    await syncFromCloud();
+                    if (currentUser === user) await syncFromCloud();
                 } catch (e) {
+                    if (currentUser !== user) return;
+                    updateSyncStatusUI('error');
                     console.error('Erro ao salvar perfil no Firestore:', e);
                     if (isAdminEmail) {
                         currentUserProfile = {
@@ -16044,37 +16377,58 @@ console.log('Userscript carregado');`;
             updateAuthUI();
         }
 
-        async function loginWithGoogle() {
-            if (!isFirebaseConfigured()) {
-                appAlert('A sincronização em nuvem não está configurada neste ambiente. Solicite ao administrador da equipe a ativação das credenciais do Firebase.');
+        function reportSignInError(error) {
+            const key = {
+                'auth/account-exists-with-different-credential': 'account.existingLogin',
+                'auth/operation-not-allowed': 'account.providerDisabled',
+                'auth/credential-already-in-use': 'account.microsoftInUse',
+                'auth/popup-blocked': 'account.popupBlocked'
+            }[error.code];
+            if (error.code !== 'auth/popup-closed-by-user') {
+                appAlert(key ? appUiText(key) : appUiText('account.authError') + ' ' + (error.code || error.message));
+            }
+        }
+
+        async function signInWithProvider(providerId) {
+            if (!firebaseAuth && isFirebaseConfigured()) initFirebaseApp();
+            if (!firebaseAuth) {
+                appAlert(appUiText('account.authUnavailable'));
                 return;
             }
-            if (!firebaseAuth) {
-                initFirebaseApp();
-            }
-            if (!firebaseAuth) {
-                appAlert('Não foi possível inicializar a autenticação na Nuvem. Verifique com o administrador da equipe.');
-                if (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) {
-                    openFirebaseConfigModal();
-                }
-                return;
-            }
+
+            const provider = providerId === 'google.com'
+                ? new firebase.auth.GoogleAuthProvider()
+                : new firebase.auth.OAuthProvider('microsoft.com');
+            provider.setCustomParameters({ prompt: 'select_account' });
             try {
-                const provider = new firebase.auth.GoogleAuthProvider();
-                provider.setCustomParameters({ prompt: 'select_account' });
                 await firebaseAuth.signInWithPopup(provider);
-            } catch (err) {
-                console.warn('signInWithPopup falhou, tentando redirect:', err);
-                if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-                    try {
-                        const provider = new firebase.auth.GoogleAuthProvider();
-                        await firebaseAuth.signInWithRedirect(provider);
-                    } catch (rErr) {
-                        appAlert('Erro ao autenticar com o Google: ' + (rErr.message || rErr));
-                    }
+            } catch (error) {
+                if (error.code === 'auth/popup-blocked') {
+                    try { await firebaseAuth.signInWithRedirect(provider); }
+                    catch (redirectError) { reportSignInError(redirectError); }
                 } else {
-                    appAlert('Erro ao autenticar: ' + (err.message || err));
+                    reportSignInError(error);
                 }
+            }
+        }
+
+        function loginWithGoogle() { return signInWithProvider('google.com'); }
+        function loginWithMicrosoft() { return signInWithProvider('microsoft.com'); }
+
+        async function linkMicrosoftAccount(button) {
+            const user = currentUser;
+            if (!user || !firebaseAuth || button.disabled) return;
+            button.disabled = true;
+            try {
+                const provider = new firebase.auth.OAuthProvider('microsoft.com');
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await user.linkWithPopup(provider);
+                if (currentUser !== user) return;
+                button.textContent = appUiText('account.microsoftLinked');
+                button.dataset.i18n = 'account.microsoftLinked';
+            } catch (error) {
+                reportSignInError(error);
+                button.disabled = false;
             }
         }
 
@@ -16085,7 +16439,7 @@ console.log('Userscript carregado');`;
             currentUser = null;
             currentUserProfile = null;
             updateAuthUI();
-            appAlert('Você saiu da sua conta Google. O sistema continua operando normalmente no Modo Offline (Local).');
+            appAlert(appUiText('account.signedOut'));
         }
 
         function handleAuthButtonClick() {
@@ -16095,89 +16449,6 @@ console.log('Userscript carregado');`;
         }
 
         /* Sincronização em Nuvem (Firestore) com Preservação de Ordem e Configurações */
-                async function checkRemoteConflict(remoteData) {
-            if (!remoteData) return false;
-            const remoteTime = Date.parse(remoteData.updatedAt || '') || 0;
-            const localTime = Number(localStorage.getItem(LAST_LOCAL_UPDATE_KEY) || 0);
-            const myDeviceId = getOrCreateDeviceId();
-            // Conflito existe se a nuvem foi atualizada por outro dispositivo e tem timestamp mais recente
-            return remoteTime > (localTime + 2000) && remoteData.deviceId && remoteData.deviceId !== myDeviceId;
-        }
-
-        function showConflictModal({ localData, remoteData }) {
-            pendingCloudReview={before:localData,after:remoteData};
-            const remoteDate = remoteData.updatedAt ? new Date(remoteData.updatedAt).toLocaleString() : 'Data não informada';
-            const remoteDevice = remoteData.deviceId ? `Dispositivo: ${remoteData.deviceId}` : 'Dispositivo remoto';
-            
-            const remoteStats = getWorkspacesUnifiedStats(remoteData.workspaces, remoteData.scripts, remoteData.tabOrder);
-            const localStats = getWorkspacesUnifiedStats(localData.workspaces, localData.scripts, localData.tabOrder);
-
-            const contentHtml = `
-                <div style="font-size:12.5px; line-height:1.5;">
-                    Detectamos que a sua conta foi atualizada em outro computador ou navegador com alterações mais recentes:
-                </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                    <div style="background:rgba(37,99,235,0.08); border:1.5px solid #2563eb; border-radius:10px; padding:10px 12px;">
-                        <div style="font-size:11px; font-weight:700; color:#2563eb; text-transform:uppercase;">☁️ Versão da Nuvem (Mais recente)</div>
-                        <div style="font-size:12px; margin-top:4px;">
-                            • <strong>${remoteStats.totalWorkspaces}</strong> área(s) de trabalho<br>
-                            • <strong>${remoteStats.totalTabs}</strong> abas &nbsp;|&nbsp; <strong>${remoteStats.totalScripts}</strong> scripts<br>
-                            • Atualizado em: <strong>${remoteDate}</strong><br>
-                            <small style="opacity:0.8;">${remoteDevice}</small>
-                        </div>
-                    </div>
-                    <div style="background:var(--tab-bg); border:1px solid var(--border-color); border-radius:10px; padding:10px 12px;">
-                        <div style="font-size:11px; font-weight:700; opacity:0.8; text-transform:uppercase;">💻 Versão deste Computador</div>
-                        <div style="font-size:12px; margin-top:4px;">
-                            • <strong>${localStats.totalWorkspaces}</strong> área(s) de trabalho<br>
-                            • <strong>${localStats.totalTabs}</strong> abas &nbsp;|&nbsp; <strong>${localStats.totalScripts}</strong> scripts<br>
-                            • Alterações locais não sincronizadas
-                        </div>
-                    </div>
-                </div>
-                <p style="font-size:11.5px; opacity:0.85; margin:10px 0 0; line-height:1.4;">
-                    Escolha se deseja aceitar a versão da nuvem ou manter as alterações deste computador e sobrescrever a nuvem:
-                </p>
-            `;
-
-            const footerHtml = `
-                <div style="display:flex; justify-content:space-between; width:100%; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="var-modal-btn" style="background:#2563eb; color:#fff; font-weight:700;" id="btnConflictAcceptCloud">
-                        ☁️ Aceitar Versão da Nuvem
-                    </button>
-                    <button type="button" class="var-modal-btn" style="background:#4b5563; color:#fff;" id="btnConflictKeepLocal">
-                        💻 Manter Versão Deste Computador
-                    </button>
-                </div>
-            `;
-
-            const modal = createAccessibleModal({
-                id: 'conflictModal',
-                title: '⚠️ Conflito de Sincronização entre Dispositivos',
-                contentHtml,
-                footerHtml,
-                width: 'min(580px, 95vw)'
-            });
-
-            const acceptBtn = modal.overlay.querySelector('#btnConflictAcceptCloud');
-            if (acceptBtn) {
-                acceptBtn.onclick = () => {
-                    modal.closeModal();
-                    showSyncComparison(buildSyncPayload(),remoteData,selected=>acceptReviewedCloudData(remoteData,false,selected),{cloudReview:true});
-
-                };
-            }
-
-            const keepBtn = modal.overlay.querySelector('#btnConflictKeepLocal');
-            if (keepBtn) {
-                keepBtn.onclick = async () => {
-                    modal.closeModal();
-                    const local=buildSyncPayload();
-                    showSyncComparison(remoteData,local,selected=>commitReviewedUpload(remoteData,selected),{cloudReview:true,direction:'upload'});
-                };
-            }
-        }
-
         function applyCloudDataToLocalUnsafe(cloudData) {
             if (!cloudData) return;
             const hasValidWorkspaces = Array.isArray(cloudData.workspaces) && cloudData.workspaces.length > 0;
@@ -16286,57 +16557,9 @@ console.log('Userscript carregado');`;
         }
 
         async function syncFromCloud() {
-            if (!currentUser || !firebaseDb) return;
-            try {
-                const dataDocRef = firebaseDb.collection('users').doc(currentUser.uid).collection('settings').doc('app_data');
-                const snap = await dataDocRef.get();
-                if (snap.exists) {
-                    const cloudData = validateCloudPayload(snap.data());
-                    const hasWs = Array.isArray(cloudData && cloudData.workspaces) && cloudData.workspaces.length > 0;
-                    if (cloudData && (hasWs || (cloudData.scripts && isValidData(cloudData.scripts)))) {
-                        const counterLocal=buildSyncPayload();
-                        if(!buildSyncComparison(counterLocal,effectiveSyncPayload(counterLocal,cloudData)).entries.length){
-                            persistSyncedCopyCounts(cloudData);
-                            acknowledgedRemoteFingerprint=syncFingerprint(cloudData);
-                            if(stableSerialize(mergeCardCopyCounts(cloudData,counterLocal))!==stableSerialize(cloudData))await syncToCloud();
-                            return;
-                        }
-                        // Verifica se os dados locais são mais recentes que a nuvem para evitar sobrescrever edições recentes
-                        const cloudTime = cloudData.updatedAt ? new Date(cloudData.updatedAt).getTime() : 0;
-                        const localTime = parseInt(localStorage.getItem(LAST_LOCAL_UPDATE_KEY) || '0', 10);
-
-                        if (localTime > (cloudTime + 2000)) {
-                            console.log('Alterações locais mais recentes detectadas. Sincronizando do navegador para a Nuvem...');
-                            showConflictModal({localData:buildSyncPayload(),remoteData:cloudData});
-                            return;
-                        }
-
-                        // Detecção inteligente de conflito entre computadores distintos
-                        if (await checkRemoteConflict(cloudData)) {
-                            console.warn('Conflito remoto detectado entre dispositivos.');
-                            showConflictModal({ localData: buildSyncPayload(), remoteData: cloudData });
-                            return;
-                        }
-
-                        const local=buildSyncPayload();
-                        if(buildSyncComparison(local,effectiveSyncPayload(local,cloudData)).entries.length) {
-                            showSyncComparison(local,cloudData,selected=>acceptReviewedCloudData(cloudData,false,selected),{cloudReview:true});
-                            return;
-                        }
-                        acknowledgedRemoteFingerprint=syncFingerprint(cloudData);
-                        console.log('Dados, ordem das abas e configurações sincronizados da nuvem com sucesso!');
-                    }
-                } else {
-                    // Primeiro login do usuário: salva os dados locais atuais na nuvem
-                    await syncToCloud();
-                }
-            } catch (e) {
-                updateSyncStatusUI(navigator.onLine ? 'error' : 'offline');
-                console.warn('Sincronização da nuvem indisponível (usando cache local):', e);
-            }
+            return syncToCloud();
         }
 
-        
         /* ============================================================
            V2.5.3: FILA DE SINCRONIZAÇÃO OFFLINE COM RETRY E BACKOFF
            ============================================================ */
@@ -16357,7 +16580,7 @@ console.log('Userscript carregado');`;
                     dot.title = 'Offline: Alterações sendo salvas no navegador';
                 } else if (status === 'syncing') {
                     dot.classList.add('syncing');
-                    dot.title = 'Nuvem do Google: Sincronizando dados...';
+                    dot.title = 'nuvem: Sincronizando dados...';
                 } else if (status === 'error') {
                     dot.classList.add('error');
                     dot.title = 'Aviso: Falha ao sincronizar na Nuvem. Clique para tentar novamente.';
@@ -16366,7 +16589,7 @@ console.log('Userscript carregado');`;
                     dot.title = 'Alterações locais salvas (sincronização agendada)';
                 } else {
                     dot.classList.add('online');
-                    dot.title = 'Nuvem do Google: Sincronizado e Conectado';
+                    dot.title = 'nuvem: Sincronizado e Conectado';
                 }
 
                 dot.dataset.i18nTitle='sync.tip.'+(!navigator.onLine?'offline':status==='syncing'||status==='error'||status==='pending'?status:'synced');
@@ -16374,7 +16597,7 @@ console.log('Userscript carregado');`;
             });
 
             if (statusNotice) {
-                const key='sync.status.'+(pendingCloudReview&&!cloudReviewCommitting?'review':status);
+                const key='sync.status.'+(cloudContentPaused&&status==='pending'?'review':status);
                 const text=document.createElement('span');
                 if(!message)text.dataset.i18n=key;
                 text.textContent=message||appUiText(key);
@@ -16388,8 +16611,7 @@ console.log('Userscript carregado');`;
 
         window.addEventListener('online', () => {
             if (typeof showToast === 'function') showToast('🌐 Conexão à internet restabelecida!', 'info');
-            updateSyncStatusUI(pendingSyncPayload ? 'pending' : 'synced');
-            if (pendingSyncPayload) processSyncQueue();
+            if (currentUser) syncToCloud();
         });
 
         window.addEventListener('offline', () => {
@@ -16407,7 +16629,6 @@ console.log('Userscript carregado');`;
         }
 
         async function processSyncQueue() {
-            if(pendingCloudReview&&!cloudReviewCommitting){updateSyncStatusUI('pending');return;}
             if (!currentUser || !firebaseDb || isCloudSyncing) return;
             if (!navigator.onLine) {
                 updateSyncStatusUI('offline');
@@ -16415,8 +16636,12 @@ console.log('Userscript carregado');`;
             }
 
             const revisionAtStart = localRevision;
-            let payloadToSync = pendingSyncPayload || buildSyncPayload();
+            const uid = currentUser.uid;
+            const checkpoint = readSyncCheckpoint(uid);
+            const payloadToSync = pendingSyncPayload || buildSyncPayload();
             let committedPayload;
+            let counterSource;
+            let contentPaused = false;
 
             isCloudSyncing = true;
             updateSyncStatusUI('syncing');
@@ -16429,19 +16654,57 @@ console.log('Userscript carregado');`;
                     .doc('app_data');
 
                 await firebaseDb.runTransaction(async transaction => {
-                    const remote=await transaction.get(dataDocRef);
-                    if(remote.exists) {
-                        const data=validateCloudPayload(remote.data());
-                        const changed=buildSyncComparison(payloadToSync,effectiveSyncPayload(payloadToSync,data)).entries.length>0;
-                        if(changed && syncFingerprint(data)!==acknowledgedRemoteFingerprint) {
-                            const error=new Error('remote-conflict');error.code='app/remote-conflict';error.remote=data;throw error;
+                    counterSource = null;
+                    const remote = await transaction.get(dataDocRef);
+                    if (currentUser?.uid !== uid) throw new Error('Account changed during sync');
+                    const data = remote.exists ? validateCloudPayload(remote.data()) : null;
+                    const sameContent = data && syncContentFingerprint(payloadToSync) ===
+                        syncContentFingerprint(effectiveSyncPayload(payloadToSync, data));
+                    const remoteContent = data && syncContentFingerprint(data);
+                    const knownRemote = data && (remoteContent === acknowledgedRemoteFingerprint ||
+                        (checkpoint && await digestSyncContent(remoteContent) === checkpoint));
+                    contentPaused = !!data && !sameContent && !knownRemote;
+                    const target = data && (sameContent || contentPaused) ? data : payloadToSync;
+                    if (data && !data.workspaces?.length) {
+                        const legacy = normalizeData(JSON.parse(JSON.stringify(data.scripts)));
+                        const localScope = {workspaces: payloadToSync.workspaces.filter(ws => ws.id === payloadToSync.activeWorkspaceId)};
+                        const legacyScope = {workspaces: [{id: payloadToSync.activeWorkspaceId, data: legacy}]};
+                        const mergedLegacy = mergeCardCopyCounts(legacyScope, localScope);
+                        const countersChanged = stableSerialize(mergedLegacy) !== stableSerialize(legacyScope);
+                        committedPayload = target === data
+                            ? (countersChanged ? {...data, scripts: mergedLegacy.workspaces[0].data} : data)
+                            : mergeCardCopyCounts(target, legacyScope);
+                        if (target === data && currentUser?.uid === uid) {
+                            counterSource = mergedLegacy;
                         }
+                    } else {
+                        committedPayload = mergeCardCopyCounts(target, payloadToSync, data || {});
                     }
-                    committedPayload=mergeCardCopyCounts(payloadToSync,remote.exists?validateCloudPayload(remote.data()):{});
-                    transaction.set(dataDocRef,committedPayload,{merge:true});
+                    const compact = compactCloudPayload(committedPayload);
+                    if (target !== data || stableSerialize(compact) !== stableSerialize(compactCloudPayload(target))) {
+                        checkCloudPayloadSize(compact);
+                        if (currentUser?.uid !== uid) throw new Error('Account changed during sync');
+                        transaction.set(dataDocRef, compact);
+                        committedPayload = compact;
+                    }
                 });
-                persistSyncedCopyCounts(committedPayload);
-                acknowledgedRemoteFingerprint=syncFingerprint(committedPayload);
+                if (currentUser?.uid !== uid) return;
+                persistSyncedCopyCounts(counterSource || committedPayload);
+                cloudContentPaused = contentPaused;
+                if (contentPaused) {
+                    acknowledgedRemoteFingerprint = null;
+                    if (localRevision === revisionAtStart) pendingSyncPayload = null;
+                    else {
+                        pendingSyncPayload = buildSyncPayload();
+                        setTimeout(processSyncQueue, 0);
+                    }
+                    syncRetryCount = 0;
+                    clearTimeout(syncRetryTimer);
+                    updateSyncStatusUI('pending');
+                    return;
+                }
+                await rememberSyncCheckpoint(uid, committedPayload);
+                if (currentUser?.uid !== uid) return;
                 lastSyncedRevision = revisionAtStart;
                 const nowIso = new Date().toISOString();
                 localStorage.setItem(LAST_LOCAL_UPDATE_KEY, String(Date.now()));
@@ -16461,11 +16724,7 @@ console.log('Userscript carregado');`;
                     setTimeout(() => processSyncQueue(), 0);
                 }
             } catch (err) {
-                if(err.code==='app/remote-conflict') {
-                    pendingSyncPayload=buildSyncPayload();updateSyncStatusUI('pending');clearTimeout(syncRetryTimer);
-                    showSyncComparison(buildSyncPayload(),err.remote,selected=>acceptReviewedCloudData(err.remote,false,selected),{cloudReview:true});
-                    return;
-                }
+                if (currentUser?.uid !== uid) return;
                 console.warn('Erro ao processar sincronização na nuvem:', err);
                 // Se houve novas edições durante a tentativa que falhou, nunca recoloca
                 // na fila o snapshot antigo: preserva o estado local mais recente.
@@ -16474,14 +16733,15 @@ console.log('Userscript carregado');`;
                     : payloadToSync;
                 pendingSyncPayload = retryPayload;
                 updateSyncStatusUI(navigator.onLine ? 'error' : 'offline');
-                scheduleSyncRetry(retryPayload);
+                if (err.code === 'app/cloud-size') updateSyncStatusUI('error', appUiText('image.capacity'));
+                else scheduleSyncRetry(retryPayload);
             } finally {
                 isCloudSyncing = false;
+                if (currentUser && currentUser.uid !== uid && pendingSyncPayload) setTimeout(processSyncQueue, 0);
             }
         }
 
         function manualRetrySync() {
-            if(pendingCloudReview){openCloudDownloadPreviewModal();return;}
             syncRetryCount = 0;
             processSyncQueue();
         }
@@ -16495,10 +16755,11 @@ console.log('Userscript carregado');`;
             if (!appConfirm('Deseja publicar TODOS os seus scripts atuais como o modelo padrão oficial da equipe no Firestore?\n\nTodos os novos atendentes que entrarem na Central receberão exatamente esta base de 11 abas.')) return;
             
             try {
-                const payload = buildSyncPayload();
+                const payload = compactCloudPayload(buildSyncPayload());
+                checkCloudPayloadSize(payload);
                 await Promise.all([
-                    firebaseDb.collection('templates').doc('default_scripts').set(payload, { merge: true }),
-                    firebaseDb.collection('global_settings').doc('default_scripts').set(payload, { merge: true })
+                    firebaseDb.collection('templates').doc('default_scripts').set(payload),
+                    firebaseDb.collection('global_settings').doc('default_scripts').set(payload)
                 ]);
 
                 if (typeof registerAdminAudit === 'function') {
@@ -16539,8 +16800,7 @@ console.log('Userscript carregado');`;
             if (!currentUser || !firebaseDb) return;
             try {
                 firebaseDb.collection('users').doc(currentUser.uid).update({
-                    scriptCopies: firebase.firestore.FieldValue.increment(1),
-                    lastCopyAt: new Date().toISOString()
+                    scriptCopies: firebase.firestore.FieldValue.increment(1)
                 }).catch(() => {});
             } catch (e) {}
         }
@@ -16570,7 +16830,7 @@ console.log('Userscript carregado');`;
                     <div style="flex:1; min-width:0;">
                         <div data-user-content="true" style="font-weight:700; font-size:15px; color:var(--title-color);">${escapeHtml(fullName)}</div>
                         <div data-user-content="true" style="font-size:12px; opacity:0.8; word-break:break-all;">${escapeHtml(emailStr)}</div>
-                        <div style="margin-top:6px; display:flex; gap:6px; align-items:center;">
+                        <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                             <span data-i18n="${isAdmin ? 'account.admin' : 'account.user'}" class="admin-badge ${isAdmin ? 'role-admin' : 'role-user'}">${isAdmin ? '🛡️ Administrador' : '👤 Usuário'}</span>
                             <span class="admin-badge status-active" data-i18n="account.connected">🟢 Conectado à Nuvem</span>
                         </div>
@@ -16582,11 +16842,12 @@ console.log('Userscript carregado');`;
                     <div style="flex:1; min-width:0;">
                         <div style="font-weight:700; font-size:15px; color:var(--title-color);">Modo Offline / Local</div>
                         <div style="font-size:12px; opacity:0.8;">Operando com cache e armazenamento no navegador.</div>
-                        <div style="margin-top:6px; display:flex; gap:6px; align-items:center;">
+                        <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                             <span class="admin-badge role-user" style="background:#6b7280; color:#fff;">⚡ Local-First</span>
                             <button type="button" class="io-btn" style="background:#4285f4; color:#fff; font-size:11px; padding:3px 10px; border-radius:6px; font-weight:600;" onclick="this.closest('.var-modal-overlay').remove(); loginWithGoogle();">
                                 🔑 Entrar com Google
                             </button>
+                            <button type="button" class="io-btn" data-i18n="account.microsoft" onclick="this.closest('.var-modal-overlay').remove(); loginWithMicrosoft();">${appUiText('account.microsoft')}</button>
                         </div>
                     </div>
                 </div>
@@ -16652,7 +16913,7 @@ console.log('Userscript carregado');`;
 
                         const cloudNoticeHtml = isLoggedIn ? `
                 <div id="cloudSyncStatusNotice" class="cloud-status-pill online" role="status" aria-live="polite">
-                    🟢 <span>Seus scripts e configurações estão sincronizados na Nuvem do Google.</span>
+                    🟢 <span>Seus scripts e configurações estão sincronizados na nuvem.</span>
                     <div style="font-size:10.5px; opacity:0.8; margin-top:3px;"><span data-i18n="account.sync">Última sincronização:</span> <span>${lastSyncFormatted}</span></div>
                 </div>
             ` : `
@@ -16756,13 +17017,17 @@ console.log('Userscript carregado');`;
                             </div>
                             ` : ''}
 
+                            ${currentUser.providerData?.some(provider => provider.providerId === 'microsoft.com')
+                                ? `<span data-i18n="account.microsoftLinked">${appUiText('account.microsoftLinked')}</span>`
+                                : `<button type="button" class="io-btn" data-i18n="account.linkMicrosoft" onclick="linkMicrosoftAccount(this)">${appUiText('account.linkMicrosoft')}</button>`}
                             <button type="button" class="var-modal-btn" style="background:#d9363e; color:#fff; padding:10px; font-weight:600; margin-top:4px;" onclick="this.closest('.var-modal-overlay').remove(); logoutUser();">
                                 🚪 Sair da Conta (Modo Offline)
                             </button>
                             ` : `
-                            <button type="button" class="io-btn" style="background:#4285f4; color:#fff; justify-content:center; padding:10px; font-weight:600; font-size:13px; gap:8px;" onclick="this.closest('.var-modal-overlay').remove(); loginWithGoogle();">
-                                🔑 Entrar com Conta Google (Sincronizar Nuvem)
-                            </button>
+                            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                                <button type="button" class="io-btn" data-i18n="account.google" onclick="this.closest('.var-modal-overlay').remove(); loginWithGoogle();">${appUiText('account.google')}</button>
+                                <button type="button" class="io-btn" data-i18n="account.microsoft" onclick="this.closest('.var-modal-overlay').remove(); loginWithMicrosoft();">${appUiText('account.microsoft')}</button>
+                            </div>
                             `}
                         </div>
                     </div>
@@ -16816,6 +17081,7 @@ console.log('Userscript carregado');`;
 
             updateSyncStatusUI(syncStatus);
             document.body.appendChild(overlay);
+            if (isLoggedIn) updateSyncStatusUI(syncStatus);
         }
 
         /* Calcula resumo consolidado de todas as Áreas de Trabalho, Abas e Scripts */
@@ -16899,12 +17165,12 @@ console.log('Userscript carregado');`;
             overlay.innerHTML = `
                 <div class="var-modal-box vm-box" style="width: min(580px, 94vw);">
                     <div class="vm-head">
-                        <div class="vm-title">☁️ Prévia: Salvar Scripts na Nuvem do Google</div>
+                        <div class="vm-title">☁️ Prévia: Salvar Scripts na nuvem</div>
                         <button class="vm-x" aria-label="Fechar janela" onclick="this.closest('.var-modal-overlay').remove()">✕</button>
                     </div>
                     <div class="vm-body" style="padding: 18px 20px; gap: 14px;">
                         <div style="font-size: 12.5px; line-height: 1.5; opacity: 0.9;">
-                            Confira o resumo unificado de todas as suas <strong>Áreas de Trabalho</strong> que serão salvas na sua conta da <strong>Nuvem do Google</strong> (<code>${escapeHtml(currentUser.email)}</code>):
+                            Confira o resumo unificado de todas as suas <strong>Áreas de Trabalho</strong> que serão salvas na sua conta da <strong>nuvem</strong> (<code>${escapeHtml(currentUser.email)}</code>):
                         </div>
 
                         <!-- Indicadores Consolidados de Contagem -->
@@ -16955,7 +17221,7 @@ console.log('Userscript carregado');`;
                         </div>
 
                         <div style="font-size: 11.5px; opacity: 0.85; line-height: 1.4; background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.25); padding: 9px 12px; border-radius: 8px;">
-                            ℹ️ <strong>Importante:</strong> Esta ação salvará <strong>todas as suas Áreas de Trabalho unificadas</strong> no seu backup da Nuvem do Google.
+                            <strong data-i18n="sync.replaceBackup">${appUiText('sync.replaceBackup')}</strong>
                         </div>
                     </div>
                     <div class="vm-foot" style="padding: 12px 20px; justify-content: space-between;">
@@ -16967,16 +17233,19 @@ console.log('Userscript carregado');`;
                 </div>
             `;
 
+            const uploadUid = currentUser.uid;
+            const previewFingerprint = syncFingerprint(buildSyncPayload());
             overlay.querySelector('#btnConfirmUploadAction').onclick = async () => {
                 const btn = overlay.querySelector('#btnConfirmUploadAction');
                 btn.textContent = '⏳ Salvando na Nuvem...';
                 btn.disabled = true;
                 try {
-                    const snap=await firebaseDb.collection('users').doc(currentUser.uid).collection('settings').doc('app_data').get();
-                    const remote=snap.exists?validateCloudPayload(snap.data()):{workspaces:[],scripts:{}};
-                    const local=buildSyncPayload();
-                    showSyncComparison(remote,local,async selected=>{await commitReviewedUpload(remote,selected);overlay.remove();},{cloudReview:true,direction:'upload'});
-                    btn.disabled=false; btn.textContent=window.translateAppText('🚀 Confirmar e Salvar na Nuvem');
+                    const snap=await firebaseDb.collection('users').doc(uploadUid).collection('settings').doc('app_data').get();
+                    const expected = snap.exists ? syncFingerprint(validateCloudPayload(snap.data())) : null;
+                    const local = buildSyncPayload();
+                    if (syncFingerprint(local) !== previewFingerprint) throw new Error(appUiText('sync.stale'));
+                    await commitReviewedUpload(expected, local, uploadUid);
+                    overlay.remove();
                     return;
                 } catch (err) {
                     appAlert('Falha ao salvar na nuvem: ' + (err.message || err));
@@ -16991,7 +17260,7 @@ console.log('Userscript carregado');`;
         /* Modal com Prévia antes de Baixar da Nuvem (Consolidado de Todas as Áreas de Trabalho) */
         async function openCloudDownloadPreviewModal() {
             if (!currentUser || !firebaseDb) {
-                appAlert('Você precisa estar conectado com sua conta Google para baixar da nuvem.');
+                appAlert('Você precisa estar conectado com sua conta para baixar da nuvem.');
                 return;
             }
 
@@ -17001,7 +17270,7 @@ console.log('Userscript carregado');`;
             loadOverlay.innerHTML = `
                 <div class="var-modal-box vm-box" style="width:340px; text-align:center; padding:24px;">
                     <div style="font-size:26px; margin-bottom:10px;">⏳</div>
-                    <div style="font-weight:600; font-size:13.5px;">Buscando backup na Nuvem do Google...</div>
+                    <div style="font-weight:600; font-size:13.5px;">Buscando backup na nuvem...</div>
                 </div>
             `;
             document.body.appendChild(loadOverlay);
@@ -17056,12 +17325,12 @@ console.log('Userscript carregado');`;
                 overlay.innerHTML = `
                     <div class="var-modal-box vm-box" style="width: min(580px, 94vw);">
                         <div class="vm-head">
-                            <div class="vm-title">📥 Prévia: Baixar Scripts da Nuvem do Google</div>
+                            <div class="vm-title">📥 Prévia: Baixar Scripts da nuvem</div>
                             <button class="vm-x" aria-label="Fechar janela" onclick="this.closest('.var-modal-overlay').remove()">✕</button>
                         </div>
                         <div class="vm-body" style="padding: 18px 20px; gap: 14px;">
                             <div style="font-size: 12.5px; line-height: 1.5; opacity: 0.9;">
-                                Encontramos o seguinte backup na <strong>Nuvem do Google</strong> ${isTeamDefault ? '<span class="admin-badge role-admin" style="margin-left:4px;">Padrão da Equipe</span>' : '<span class="admin-badge status-active" style="margin-left:4px;">Seu Backup Pessoal</span>'}. Confira a comparação consolidada:
+                                Encontramos o seguinte backup na <strong>nuvem</strong> ${isTeamDefault ? '<span class="admin-badge role-admin" style="margin-left:4px;">Padrão da Equipe</span>' : '<span class="admin-badge status-active" style="margin-left:4px;">Seu Backup Pessoal</span>'}. Confira a comparação consolidada:
                             </div>
 
                             <!-- Comparativo de Versão Nuvem vs Local com Áreas de Trabalho -->
@@ -17121,7 +17390,9 @@ console.log('Userscript carregado');`;
                 `;
 
                 overlay.querySelector('#btnConfirmDownloadAction').onclick = () => {
-                    showSyncComparison(buildSyncPayload(),cloudData,selected=>acceptReviewedCloudData(cloudData,isTeamDefault,selected),{cloudReview:true});
+                    showSyncComparison(buildSyncPayload(), cloudData, (selected, selection) => {
+                        if (selection.selectedKeys.length) return acceptReviewedCloudData(cloudData, isTeamDefault, selected);
+                    });
                     overlay.remove();
 
                 };
@@ -17265,9 +17536,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true &&
         request.auth.token.firebase.sign_in_provider == 'google.com';
     }
+    function appUser() {
+      return googleUser() || (request.auth != null &&
+        request.auth.token.firebase.sign_in_provider == 'microsoft.com' &&
+        request.auth.token.email is string && request.auth.token.email.size() > 0);
+    }
     function userExists(uid) { return exists(/databases/$(database)/documents/users/$(uid)); }
     function activeUser() {
-      return googleUser() && userExists(request.auth.uid) &&
+      return appUser() && userExists(request.auth.uid) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
     }
     function masterEmail() {
@@ -17277,7 +17553,7 @@ service cloud.firestore {
       return masterEmail() && (!userExists(request.auth.uid) || activeUser());
     }
     function admin() {
-      return activeUser() && (masterEmail() ||
+      return googleUser() && activeUser() && (masterEmail() ||
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
     }
     function validProfile(data) {
@@ -17303,9 +17579,9 @@ service cloud.firestore {
         data.deviceId is string && data.deviceId.size() <= 120;
     }
     match /users/{userId} {
-      allow get: if googleUser() && (request.auth.uid == userId || admin());
+      allow get: if appUser() && (request.auth.uid == userId || admin());
       allow list: if admin();
-      allow create: if googleUser() && request.auth.uid == userId && validProfile(request.resource.data) &&
+      allow create: if appUser() && request.auth.uid == userId && validProfile(request.resource.data) &&
         request.resource.data.uid == userId && request.resource.data.email == request.auth.token.email &&
         request.resource.data.status == 'active' && request.resource.data.role == (masterEmail() ? 'admin' : 'user');
       allow update: if validProfile(request.resource.data) &&
@@ -17660,8 +17936,8 @@ service cloud.firestore {
                     };
                     // Salva em templates/default_scripts e global_settings/default_scripts para compatibilidade total
                     await Promise.all([
-                        firebaseDb.collection('templates').doc('default_scripts').set(payload, { merge: true }),
-                        firebaseDb.collection('global_settings').doc('default_scripts').set(payload, { merge: true })
+                        firebaseDb.collection('templates').doc('default_scripts').set(payload),
+                        firebaseDb.collection('global_settings').doc('default_scripts').set(payload)
                     ]);
                     if (typeof showToast === 'function') {
                         showToast('Scripts padrão corporativos atualizados na nuvem com sucesso!', 'success');
@@ -18759,6 +19035,7 @@ service cloud.firestore {
                     favorite,
                     copies,
                     alarm,
+                    ...cardImageFields(card),
                     workspaceId: wsId,
                     workspaceName: wsName,
                     tabId,
@@ -18823,6 +19100,7 @@ service cloud.firestore {
                             color: item.color || '',
                             favorite: !!item.favorite,
                             copies: item.copies || 0,
+                            image: item.image,
                             alarm: item.alarm || ''
                         });
                         saveAppData();
@@ -19474,10 +19752,10 @@ service cloud.firestore {
             'Inglês':'English','🇧🇷 Português':'🇧🇷 Portuguese','Alterar idioma':'Change language','Idioma da aplicação':'Application language',
             'Conta / Offline':'Account / Offline','Perfil & Armazenamento Local':'Profile & Local Storage','Modo Offline / Local':'Offline / Local Mode',
             'Operando com cache e armazenamento no navegador.':'Running with browser cache and storage.','🔑 Entrar com Google':'🔑 Sign in with Google',
-            'Conectado à Nuvem':'Connected to the Cloud','Nuvem do Google: Conectado':'Google Cloud: Connected','Nuvem do Google: Sincronizando dados...':'Google Cloud: Syncing data...',
-            'Nuvem do Google: Sincronizado e Conectado':'Google Cloud: Synced and Connected','Offline: Alterações sendo salvas no navegador':'Offline: Changes are being saved in the browser',
+            'Conectado à Nuvem':'Connected to the Cloud','nuvem: Conectado':'cloud: Connected','nuvem: Sincronizando dados...':'cloud: Syncing data...',
+            'nuvem: Sincronizado e Conectado':'cloud: Synced and Connected','Offline: Alterações sendo salvas no navegador':'Offline: Changes are being saved in the browser',
             'Modo Offline: Dados salvos localmente no navegador.':'Offline Mode: Data saved locally in the browser.',
-            'Seus scripts e configurações estão sincronizados na Nuvem do Google.':'Your scripts and settings are synced to Google Cloud.',
+            'Seus scripts e configurações estão sincronizados na nuvem.':'Your scripts and settings are synced to cloud.',
             'Modo Offline: Todas as alterações estão salvas com segurança no navegador.':'Offline Mode: All changes are safely saved in the browser.',
             'Ainda não sincronizado nesta sessão':'Not synced yet in this session','Última sincronização:':'Last synchronization:',
             '💾 Armazenamento do Navegador':'💾 Browser Storage','📊 Gerenciar Armazenamento & JSON':'📊 Manage Storage & JSON',
@@ -19496,10 +19774,10 @@ service cloud.firestore {
             '🔐 Acesso Google mestre ativo':'🔐 Master Google access active','🔒 Acesso de desenvolvedor restrito':'🔒 Developer access restricted',
             'PIN local desativado; autorização vinculada à conta Google mestre':'Local PIN disabled; authorization linked to the master Google account',
             '⚙️ PIN':'⚙️ PIN','Conta / Detalhes:':'Account / Details:','Acesso de desenvolvedor restrito':'Developer access restricted',
-            '📦 Prévia: Salvar Scripts na Nuvem do Google':'📦 Preview: Save Scripts to Google Cloud',
+            '📦 Prévia: Salvar Scripts na nuvem':'📦 Preview: Save Scripts to cloud',
             'Confira o resumo unificado de todas as suas':'Review the unified summary of all your',
-            'Áreas de Trabalho':'Workspaces','Nuvem do Google':'Google Cloud','Data do Backup':'Backup Date','🚀 Confirmar e Salvar na Nuvem':'🚀 Confirm and Save to Cloud',
-            '📥 Prévia: Baixar Scripts da Nuvem do Google':'📥 Preview: Download Scripts from Google Cloud',
+            'Áreas de Trabalho':'Workspaces','nuvem':'cloud','Data do Backup':'Backup Date','🚀 Confirmar e Salvar na Nuvem':'🚀 Confirm and Save to Cloud',
+            '📥 Prévia: Baixar Scripts da nuvem':'📥 Preview: Download Scripts from cloud',
             'Encontramos o seguinte backup na':'We found the following backup in','Padrão da Equipe':'Team Default','Seu Backup Pessoal':'Your Personal Backup',
             '☁️ Backup na Nuvem':'☁️ Cloud Backup','📥 Confirmar e Restaurar Scripts':'📥 Confirm and Restore Scripts',
             '⚙️ Conexão com Google Firebase':'⚙️ Google Firebase Connection','🔥 Configuração do Firebase:':'🔥 Firebase Configuration:',
@@ -19524,13 +19802,13 @@ service cloud.firestore {
             'Promover Admin':'Promote to Admin','Tornar Usuário':'Make User','Admin Primário':'Primary Admin',
             'Último acesso':'Last access','Cópias':'Copies','Conectado à Nuvem':'Connected to Cloud','Status':'Status',
             'Acesso restrito':'Restricted access','Somente administradores':'Administrators only','Conta Google':'Google Account',
-            'Sincronização em Nuvem':'Cloud Synchronization','Sincronizando com a Nuvem do Google...':'Syncing with Google Cloud...',
+            'Sincronização em Nuvem':'Cloud Synchronization','Sincronizando com a nuvem...':'Syncing with cloud...',
             'Falha ao copiar.':'Copy failed.','Regras copiadas para a área de transferência! Cole na aba Regras do Firestore no Firebase Console.':'Rules copied to clipboard! Paste them into the Rules tab in the Firebase Console.',
             'Informe ao menos a apiKey e o projectId do Firebase.':'Enter at least the Firebase apiKey and projectId.',
             'Firebase configurado com sucesso! Agora você pode fazer login com o Google.':'Firebase configured successfully! You can now sign in with Google.',
             'Você saiu da sua conta Google. O sistema continua operando normalmente no Modo Offline (Local).':'You signed out of your Google account. The system continues to operate normally in Offline (Local) Mode.',
             'A sincronização em nuvem não está configurada neste ambiente. Solicite ao administrador da equipe a ativação das credenciais do Firebase.':'Cloud synchronization is not configured in this environment. Ask your team administrator to enable Firebase credentials.',
-            'Erro ao autenticar com o Google: ':'Google authentication error: ','Você precisa estar conectado com sua conta Google para baixar da nuvem.':'You must be signed in with your Google account to download from the cloud.',
+            'Erro ao autenticar com o Google: ':'Google authentication error: ','Você precisa estar conectado com sua conta para baixar da nuvem.':'You must be signed in with your Google account to download from the cloud.',
             'Nenhum backup de scripts encontrado na nuvem para a sua conta Google.':'No script backup was found in the cloud for your Google account.',
             'Restaurar as palavras-chave padrão do sistema?':'Restore the system default keywords?',
             'Tem certeza de que deseja esvaziar permanentemente toda a lixeira? Esta ação não pode ser desfeita.':'Are you sure you want to permanently empty the entire trash? This action cannot be undone.',
@@ -20107,7 +20385,7 @@ service cloud.firestore {
             "🗑️ Lixeira com Retenção Temporária de 30 Dias & Sincronização em Nuvem (Firebase):": "🗑️ Trash with 30-day retention & cloud synchronization (Firebase):",
             "Ao excluir um card, ele não é mais perdido imediatamente. O card é enviado para a Lixeira da Central, guardando seu texto completo, variáveis, tags, cores e localização exata (Área, Aba e Coluna) por até 30 dias.": "Deleting a card no longer removes it immediately. The card goes to Trash, preserving its full text, variables, tags, colors and exact location (Workspace, Tab and Column) for up to 30 days.",
             "100% sincronizada com o Firebase Firestore:": "Fully synchronized with Firebase Firestore:",
-            "qualquer exclusão ou restauração é salva automaticamente na Nuvem do Google junto com suas Áreas de Trabalho. Botão com contador acessível na barra lateral sob": "any deletion or restoration is saved automatically to Google Cloud alongside your Workspaces. A button with a counter is available in the sidebar under",
+            "qualquer exclusão ou restauração é salva automaticamente na nuvem junto com suas Áreas de Trabalho. Botão com contador acessível na barra lateral sob": "any deletion or restoration is saved automatically to cloud alongside your Workspaces. A button with a counter is available in the sidebar under",
             "Sistema > Lixeira": "System > Trash",
             "e em": "and in",
             "🔊 Feedback Sonoro Opcional ao Copiar:": "🔊 Optional copy sound feedback:",
@@ -20145,7 +20423,7 @@ service cloud.firestore {
             "Opção B (Mesclar)": "Option B (Merge)",
             "para adicionar as abas dentro da Área de Trabalho em que você já está trabalhando sem apagar nada.": "to add tabs to the Workspace you are currently using without deleting anything.",
             "☁️ Resumo e Salvamento Unificado de Todas as Áreas na Nuvem:": "☁️ Unified cloud summary and saving for all workspaces:",
-            "Os modais de prévia de salvamento e download na Nuvem do Google foram 100% unificados, exibindo o total consolidado de todas as Áreas de Trabalho, abas e contagem total de scripts somados em um único backup seguro.": "The Google Cloud save and download preview dialogs were fully unified, showing consolidated totals for all Workspaces, tabs and scripts in one secure backup.",
+            "Os modais de prévia de salvamento e download na nuvem foram 100% unificados, exibindo o total consolidado de todas as Áreas de Trabalho, abas e contagem total de scripts somados em um único backup seguro.": "The cloud save and download preview dialogs were fully unified, showing consolidated totals for all Workspaces, tabs and scripts in one secure backup.",
             "↔️ Inversão da Barra Superior:": "↔️ Top bar alignment reversed:",
             "Botões de ação rápida e filtros (Favoritos, Cores, Recentes, Desfazer e Docker) alinhados à esquerda; campo de busca Spotlight posicionado à direita da tela.": "Quick actions and filters (Favorites, Colors, Recent, Undo and Clipboard) aligned to the left; Spotlight search positioned on the right.",
             "👤 Centralização em \"Conta & Config\":": "👤 Centralized in \"Account & Settings\":",
@@ -20382,7 +20660,7 @@ service cloud.firestore {
             "🔍 Substituir": "🔍 Replace",
             "no cabeçalho para atualizar telefones de plantão, links antigos, taxas ou chaves PIX em todos os cards de uma vez (com opção de diferenciar maiúsculas/minúsculas e escopo por aba).": "button in the header to update on-call phone numbers, old links, fees or PIX keys across all cards at once, with case-sensitive matching and tab scope options.",
             "☁️ Sincronização do Rascunho (*Scratchpad*) na Nuvem:": "☁️ Cloud synchronization for the Scratchpad:",
-            "As anotações rápidas e dados de diagnóstico do cliente agora são salvos e sincronizados com a Nuvem do Google Firestore.": "Quick notes and customer diagnostic data are now saved and synchronized with Google Cloud Firestore.",
+            "As anotações rápidas e dados de diagnóstico do cliente agora são salvos e sincronizados com a nuvem Firestore.": "Quick notes and customer diagnostic data are now saved and synchronized with cloud Firestore.",
             "⭐ Filtro de Favoritos Ativo no Cabeçalho:": "⭐ Active Favorites filter in the header:",
             "Acesso em 1 clique na barra de atalhos para focar imediatamente apenas nos scripts marcados com estrela.": "One-click shortcut to immediately show only starred scripts.",
             "🧹 Higienização de Quebras de Linha ao Copiar:": "🧹 Line break cleanup when copying:",
@@ -20410,7 +20688,7 @@ service cloud.firestore {
             "💾 Armazenamento e Salvar HTML Unificados:": "💾 Unified Storage and Save HTML:",
             "O indicador de espaço do navegador e o download do arquivo HTML agora ficam organizados dentro de": "The browser storage indicator and HTML download are now organized inside",
             "📌 Persistência Total da Ordem das Abas & Configurações:": "📌 Full tab order & settings persistence:",
-            "A ordem personalizada das abas arrastadas pelo atendente agora é preservada com precisão tanto no navegador quanto na Nuvem do Google (Firestore), juntamente com o tema ativo, modo de exibição (Grade/Lista), zoom e última aba ativa, impedindo que a página resete a disposição ao atualizar.": "The agent's custom dragged tab order is now accurately preserved both in the browser and Google Cloud (Firestore), along with the active theme, Grid/List view, zoom and last active tab, preventing layout resets on refresh.",
+            "A ordem personalizada das abas arrastadas pelo atendente agora é preservada com precisão tanto no navegador quanto na nuvem (Firestore), juntamente com o tema ativo, modo de exibição (Grade/Lista), zoom e última aba ativa, impedindo que a página resete a disposição ao atualizar.": "The agent's custom dragged tab order is now accurately preserved both in the browser and cloud (Firestore), along with the active theme, Grid/List view, zoom and last active tab, preventing layout resets on refresh.",
             "☁️ Integração com Google Firebase (Nuvem & Local):": "☁️ Google Firebase integration (Cloud & Local):",
             "Suporte a autenticação Google via Firebase Auth e sincronização automática de scripts e configurações no Firestore.": "Support for Google sign-in via Firebase Auth and automatic script and settings synchronization in Firestore.",
             "📶 Modo Offline Preservado (Local-First):": "📶 Offline Mode preserved (Local-First):",
@@ -20839,7 +21117,7 @@ service cloud.firestore {
             "O acesso de desenvolvedor permanece vinculado à conta Google mestre enquanto ela estiver conectada. Para encerrar o acesso, saia da conta Google.": "Developer access remains linked to the master Google account while it is signed in. Sign out of Google to end access.",
             "O PIN local foi desativado porque poderia ser lido ou alterado pelo navegador. O acesso de desenvolvedor agora depende de uma conta Google mestre verificada.": "The local PIN was disabled because the browser could read or modify it. Developer access now requires a verified master Google account.",
             "Os dados continuam salvos localmente, mas a nuvem ainda não confirmou o envio.": "Your data remains saved locally, but the cloud has not yet confirmed the upload.",
-            "Você precisa estar conectado com sua conta Google para baixar da nuvem.": "You must be signed in with your Google account to download from the cloud.",
+            "Você precisa estar conectado com sua conta para baixar da nuvem.": "You must be signed in with your Google account to download from the cloud.",
             "Nenhum backup de scripts encontrado na nuvem para a sua conta Google. Dica: use o botão \"Salvar meus Scripts na Nuvem\" primeiro para enviar seus scripts atuais.": "No cloud script backup found for your Google account.\n\nTip: first use \"Save My Scripts to Cloud\" to upload your current scripts.",
             "Acesso restrito: somente administradores autenticados podem visualizar ou gerenciar as credenciais do Firebase.": "Restricted access: only authenticated administrators can view or manage Firebase credentials.",
             "Informe ao menos a apiKey e o projectId do Firebase.": "Enter at least the Firebase apiKey and projectId.",
@@ -20931,8 +21209,8 @@ service cloud.firestore {
                         "Error publishing team default scripts: {0}"
             ],
             [
-                        "Todas as {0} Áreas de Trabalho e {1} scripts foram salvos na Nuvem do Google com sucesso!",
-                        "All {0} Workspaces and {1} scripts saved to Google Cloud successfully!"
+                        "Todas as {0} Áreas de Trabalho e {1} scripts foram salvos na nuvem com sucesso!",
+                        "All {0} Workspaces and {1} scripts saved to cloud successfully!"
             ],
             [
                         "Falha ao salvar na nuvem: {0}",
@@ -21185,6 +21463,10 @@ service cloud.firestore {
         const attrNames = ['title','aria-label','placeholder','data-i18n','data-i18n-title','data-i18n-aria-label'];
         function translateElement(el) {
             if (!el || el.nodeType !== 1 || el.closest('script,style,code,.comp-card-text,[contenteditable="true"],[data-user-content="true"],[data-document-content]')) return;
+            if (el.dataset.i18nAlt) {
+                const alt = appUiText(el.dataset.i18nAlt, currentLanguage);
+                if (el.alt !== alt) el.alt = alt;
+            }
             if(el.dataset.i18nAriaLabel && APP_UI_MESSAGES[el.dataset.i18nAriaLabel]){const text=appUiText(el.dataset.i18nAriaLabel,currentLanguage);if(el.getAttribute('aria-label')!==text)el.setAttribute('aria-label',text);}
             if(el.dataset.i18nTitle && APP_UI_MESSAGES[el.dataset.i18nTitle]){const text=appUiText(el.dataset.i18nTitle,currentLanguage);if(el.title!==text)el.title=text;}
             if (el.dataset.i18n && APP_UI_MESSAGES[el.dataset.i18n]) {

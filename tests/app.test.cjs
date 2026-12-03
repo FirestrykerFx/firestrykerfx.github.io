@@ -12,7 +12,7 @@ const close=async p=>p.evaluate(()=>document.querySelectorAll('.var-modal-overla
 const copied=p=>p.evaluate(()=>window.copied.at(-1));
 async function fillTicket(p,tpl){await p.locator(`[data-tpl="${tpl}"]`).click();for(const id of ['tkPhone'])await p.locator('#'+id).fill('48999998888');for(const [id,value]of Object.entries({tkRua:'Rua Exemplo, 10',tkBairro:'Centro',tkEndEvento:'Salão exemplo',tkDataHoraEvento:'20/12/2030 19:00',tkQtdEvento:'150'}))if(await p.locator('#'+id).count())await p.locator('#'+id).fill(value);}
 
-test('inline JavaScript compiles and version is consistent',()=>{const html=fs.readFileSync(path.join(root,'index.html'),'utf8');let count=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))if(!/\bsrc\s*=/.test(m[1])){new vm.Script(m[2]);count++;}assert.equal(count,3);assert.ok(html.includes("APP_VERSION = '3.2.2'"));assert.ok(html.includes('sidebar-brand-badge">v3.2.2'));});
+test('inline JavaScript compiles and version is consistent',()=>{const html=fs.readFileSync(path.join(root,'index.html'),'utf8');let count=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))if(!/\bsrc\s*=/.test(m[1])){new vm.Script(m[2]);count++;}assert.equal(count,3);assert.ok(html.includes("APP_VERSION = '3.3.0'"));assert.ok(html.includes('sidebar-brand-badge">v3.3.0'));});
 
 test('required fields block copy, focus the missing input and retain user text',async t=>{const p=await fixture(t);await lang(p,'en');await open(p,'openTicketFormModal');await p.locator('#tkProblemaSemAcesso').fill('Manual: Cliente relata problemas de conexão.');await p.locator('#btnCopyTicket').click();assert.equal(await p.evaluate(()=>copied.length),0);assert.equal(await p.locator('#tkPhone').getAttribute('aria-invalid'),'true');assert.equal(await p.evaluate(()=>document.activeElement.id),'tkPhone');await p.locator('#tkPhone').fill('48999998888');await p.locator('#btnCopyTicket').click();assert.ok((await copied(p)).includes('Manual: Cliente relata problemas de conexão.'));await open(p,'openTestFormModal');await p.locator('#btnCopyTestOutput').click();assert.equal(await p.evaluate(()=>copied.length),1);await p.locator('#tstContato').fill('protocolo ABC123');await p.locator('#tstResumo').fill('Teste concluído manualmente');await p.locator('#btnCopyTestOutput').click();assert.ok((await copied(p)).includes('Teste concluído manualmente'));});
 
@@ -38,11 +38,44 @@ test('loaded page works without network and language controls remain responsive 
 
 test('all five sync states translate through fixed IDs and preserve timestamps',async t=>{const p=await fixture(t);await p.evaluate(()=>{currentUser={uid:'fixture',email:'agent@example.test',emailVerified:true,providerData:[{providerId:'google.com'}]};currentUserProfile={role:'user',displayName:'Sim'};localStorage.setItem(LAST_SYNC_TIME_KEY,'2026-11-11T14:40:36Z');updateAuthUI();openUserAccountModal();});for(const state of ['pending','error','syncing','synced','offline']){await lang(p,'en');await p.evaluate(state=>updateSyncStatusUI(state),state);await p.waitForTimeout(20);const en=await p.locator('#cloudSyncStatusNotice').innerText();assert.ok(!/Nuvem|Sincronizando|salvos|sincronização|pendente/.test(en),state);assert.ok(en.includes('Last synchronization:'));await lang(p,'pt-BR');assert.ok((await p.locator('#cloudSyncStatusNotice').innerText()).includes('Última sincronização:'));}});
 
-test('transaction detects concurrent remote edits, writes nothing and pauses retries after cancel',async t=>{const p=await fixture(t);await p.evaluate(()=>{currentUser={uid:'fixture',email:'agent@example.test'};const remote={...buildSyncPayload(),scratchpad:'from another computer',deviceId:'other-device'};window.writes=0;const ref={collection(){return this},doc(){return this},async get(){return {exists:true,data:()=>remote}}};firebaseDb={collection:()=>ref,runTransaction:async run=>run({get:async()=>({exists:true,data:()=>remote}),set:()=>writes++})};pendingSyncPayload=buildSyncPayload();});await p.evaluate(()=>processSyncQueue());assert.equal(await p.evaluate(()=>writes),0);assert.equal(await p.locator('#syncComparisonModal').count(),1);await p.locator('[data-sync-cancel]').click();await p.evaluate(()=>processSyncQueue());assert.equal(await p.evaluate(()=>writes),0);assert.equal(await p.evaluate(()=>!!pendingCloudReview),true);});
+test('divergent scripts stay on their respective devices while copy counts sync silently', async t => {
+    const p = await fixture(t);
+    const result = await p.evaluate(async () => {
+        const card = payload => Object.values(payload.workspaces[0].data)[0].groups[0].items[0];
+        currentUser = {uid:'fixture', email:'agent@example.test'};
+        let remote = buildSyncPayload();
+        const localText = card(remote).text;
+        card(remote).text = 'remote edit';
+        card(remote).copies = 100;
+        Object.values(remote.scripts)[0].groups[0].items[0].copies = 100;
+        remote.deviceId = 'other-device';
+        let writes = 0;
+        const ref = {collection() {return this}, doc() {return this}};
+        firebaseDb = {
+            collection: () => ref,
+            runTransaction: async run => run({
+                get: async () => ({exists:true, data:() => remote}),
+                set: (_, data) => {remote = structuredClone(data); writes++;}
+            })
+        };
+        await syncFromCloud();
+        const button = document.querySelector('.item-card[data-card-id="' + card(remote).id + '"] .copy-btn');
+        const domCount = Number(button.closest('.item-card').dataset.copyCount);
+        await copyCardText(button);
+        await syncToCloud();
+        return {
+            domCount, writes, paused:cloudContentPaused,
+            keptLocal:card(buildSyncPayload()).text === localText,
+            remoteText:card(remote).text, remoteCount:card(remote).copies
+        };
+    });
+    assert.deepEqual(result, {domCount:100, writes:1, paused:true, keptLocal:true, remoteText:'remote edit', remoteCount:101});
+    assert.equal(await p.locator('#syncComparisonModal,#conflictModal').count(), 0);
+});
 
 test('failed upload retains edits made during the transaction; stale reviewed download is rejected',async t=>{const p=await fixture(t);const result=await p.evaluate(async()=>{currentUser={uid:'fixture',email:'agent@example.test'};let release;const waiting=new Promise(resolve=>release=resolve);const remote={...buildSyncPayload(),deviceId:'remote'};const ref={collection(){return this},doc(){return this},async get(){return {exists:true,data:()=>({...remote,scratchpad:'changed after preview'})}}};firebaseDb={collection:()=>ref,runTransaction:async()=>{await waiting;throw new Error('simulated network failure')}};pendingSyncPayload=buildSyncPayload();const sending=processSyncQueue();localStorage.setItem(SCRATCHPAD_KEY,'latest local edit');markLocalChange();release();await sending;const queued=pendingSyncPayload.scratchpad;let stale=false;try{await acceptReviewedCloudData(remote);}catch{stale=true;}clearTimeout(syncRetryTimer);return {queued,stale,local:localStorage.getItem(SCRATCHPAD_KEY)};});assert.deepEqual(result,{queued:'latest local edit',stale:true,local:'latest local edit'});});
 
-test('acknowledged remote data can be updated without repeated false conflicts',async t=>{const p=await fixture(t);const result=await p.evaluate(async()=>{currentUser={uid:'fixture',email:'agent@example.test'};let remote=buildSyncPayload();let writes=0;const ref={collection(){return this},doc(){return this},async get(){return {exists:true,data:()=>remote}}};firebaseDb={collection:()=>ref,runTransaction:async run=>run({get:async()=>({exists:true,data:()=>remote}),set:(_ref,data)=>{remote=JSON.parse(JSON.stringify(data));writes++;}})};await syncFromCloud();localStorage.setItem(SCRATCHPAD_KEY,'first edit');markLocalChange();await syncToCloud();localStorage.setItem(SCRATCHPAD_KEY,'second edit');markLocalChange();await syncToCloud();return {writes,pending:!!pendingCloudReview,remote:remote.scratchpad};});assert.deepEqual(result,{writes:2,pending:false,remote:'second edit'});});
+test('acknowledged remote data can be updated without repeated false conflicts',async t=>{const p=await fixture(t);const result=await p.evaluate(async()=>{currentUser={uid:'fixture',email:'agent@example.test'};let remote=buildSyncPayload();let writes=0;const ref={collection(){return this},doc(){return this},async get(){return {exists:true,data:()=>remote}}};firebaseDb={collection:()=>ref,runTransaction:async run=>run({get:async()=>({exists:true,data:()=>remote}),set:(_ref,data)=>{remote=JSON.parse(JSON.stringify(data));writes++;}})};await syncFromCloud();localStorage.setItem(SCRATCHPAD_KEY,'first edit');markLocalChange();await syncToCloud();localStorage.setItem(SCRATCHPAD_KEY,'second edit');markLocalChange();await syncToCloud();return {writes,pending:!!cloudContentPaused,remote:remote.scratchpad};});assert.deepEqual(result,{writes:2,pending:false,remote:'second edit'});});
 
 test('verified Google session required for admin/developer affordances',async t=>{const p=await fixture(t);const roles=await p.evaluate(()=>{currentUserProfile={role:'admin'};currentUser={email:'leogabfx@gmail.com',emailVerified:false,providerData:[{providerId:'google.com'}]};const unverified=isCurrentUserAdmin()||isDeveloperUnlocked();currentUser.emailVerified=true;currentUser.providerData=[{providerId:'password'}];const nonGoogle=isCurrentUserAdmin()||isDeveloperUnlocked();currentUser.providerData=[{providerId:'google.com'}];const verified=isCurrentUserAdmin()&&isDeveloperUnlocked();return {unverified,nonGoogle,verified};});assert.deepEqual(roles,{unverified:false,nonGoogle:false,verified:true});});
 
@@ -72,7 +105,33 @@ test('search/select-visible/clear/keep-current work without applying hidden choi
 
 test('incoming cloud acceptance applies the selection, not the whole remote snapshot',async t=>{const p=await fixture(t);await p.evaluate(()=>{window.originalReview=buildSyncPayload();const remote=JSON.parse(JSON.stringify(originalReview));const item=remote.workspaces[0].data[Object.keys(remote.workspaces[0].data)[0]].groups[0].items[0];item.text='Chosen cloud card';remote.scratchpad='Unchecked remote note';currentUser={uid:'fixture',email:'agent@example.test'};const ref={collection(){return this},doc(){return this},get:async()=>({exists:true,data:()=>remote})};firebaseDb={collection:()=>ref};showSyncComparison(originalReview,remote,selected=>acceptReviewedCloudData(remote,false,selected),{cloudReview:true});});await p.locator('[data-sync-apply]').click();assert.equal(await p.evaluate(()=>getAppData()[Object.keys(getAppData())[0]].groups[0].items[0].text),'Chosen cloud card');assert.equal(await p.evaluate(()=>localStorage.getItem(SCRATCHPAD_KEY)||''),await p.evaluate(()=>originalReview.scratchpad));assert.equal(await p.evaluate(()=>getRecoveryPoints().length),1);});
 
-test('reviewed upload writes the selected version to the fake backend and keeps rejected edits out',async t=>{const p=await fixture(t);await p.evaluate(()=>{const current=buildSyncPayload();window.fakeRemote=JSON.parse(JSON.stringify(current));fakeRemote.scratchpad='Cloud note to keep';const local=JSON.parse(JSON.stringify(current));local.scratchpad='Local note not selected';const first=local.workspaces[0].data[Object.keys(local.workspaces[0].data)[0]].groups[0].items[0];first.text='Selected local card';currentUser={uid:'fixture',email:'agent@example.test'};window.cloudWrites=0;const ref={collection(){return this},doc(){return this},get:async()=>({exists:true,data:()=>fakeRemote})};firebaseDb={collection:()=>ref,runTransaction:async run=>run({get:async()=>({exists:true,data:()=>fakeRemote}),set:(_ref,data)=>{fakeRemote=JSON.parse(JSON.stringify(data));cloudWrites++;}})};showSyncComparison(fakeRemote,local,selected=>commitReviewedUpload(fakeRemote,selected),{cloudReview:true,direction:'upload'});});await p.locator('[data-sync-apply]').click();assert.equal(await p.evaluate(()=>cloudWrites),1);assert.equal(await p.evaluate(()=>fakeRemote.scratchpad),'Cloud note to keep');assert.equal(await p.evaluate(()=>fakeRemote.workspaces[0].data[Object.keys(fakeRemote.workspaces[0].data)[0]].groups[0].items[0].text),'Selected local card');assert.equal(await p.evaluate(()=>localStorage.getItem(SCRATCHPAD_KEY)),'Cloud note to keep');});
+test('manual upload uses explicit confirmation and rejects a concurrent remote edit', async t => {
+    const p = await fixture(t);
+    await p.evaluate(() => {
+        currentUser = {uid:'fixture', email:'agent@example.test'};
+        localStorage.setItem(SCRATCHPAD_KEY,'Local note');
+        window.fakeRemote = {...buildSyncPayload(), scratchpad:'Cloud note'};
+        window.cloudWrites = 0;
+        const ref = {collection() {return this}, doc() {return this}, get:async () => ({exists:true, data:() => fakeRemote})};
+        firebaseDb = {collection:() => ref, runTransaction:async run => run({
+            get:async () => ({exists:true, data:() => fakeRemote}),
+            set:(_, data) => {fakeRemote = structuredClone(data); cloudWrites++;}
+        })};
+        openCloudUploadPreviewModal();
+    });
+    assert.equal(await p.evaluate(() => cloudWrites), 0);
+    await p.locator('#btnConfirmUploadAction').click();
+    await p.waitForFunction(() => cloudWrites === 1);
+    assert.equal(await p.locator('#syncComparisonModal').count(), 0);
+    assert.equal(await p.evaluate(() => fakeRemote.scratchpad), 'Local note');
+    assert.equal(await p.evaluate(async () => {
+        const expected = syncFingerprint(fakeRemote);
+        fakeRemote.scratchpad = 'Concurrent change';
+        try {await commitReviewedUpload(expected, buildSyncPayload());}
+        catch {return cloudWrites === 1 && fakeRemote.scratchpad === 'Concurrent change';}
+        return false;
+    }), true);
+});
 
 test('review is side by side on desktop and stacked on mobile; language changes keep selections',async t=>{const p=await fixture(t);await p.setViewportSize({width:1280,height:900});await p.evaluate(()=>{const before=buildSyncPayload();before.clients=[{name:'Ana',contact:'123',recurrence:'weekly',status:'pending'}];const after=JSON.parse(JSON.stringify(before));after.clients[0].recurrence='daily';after.settings.theme='light';showSyncComparison(before,after,()=>{});});await p.locator('[data-sync-entry]').filter({hasText:'Ana'}).locator('[data-sync-choice]').check();const columns=p.locator('.sync-preview-columns').first();let boxes=await columns.locator(':scope > section').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,width:e.getBoundingClientRect().width})));assert.ok(boxes[1].x>=boxes[0].x+boxes[0].width-1);assert.ok(Math.abs(boxes[0].y-boxes[1].y)<2);assert.notEqual(await p.locator('.sync-change-card').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'none');await lang(p,'en');const text=await p.locator('#syncComparisonModal').innerText();assert.ok(text.includes('Weekly'));assert.ok(text.includes('Daily'));assert.ok(!text.includes('Semanalmente'));assert.equal(await p.locator('[data-sync-choice]:checked').count(),1);await lang(p,'pt-BR');assert.ok((await p.locator('#syncComparisonModal').innerText()).includes('Semanalmente'));assert.equal(await p.locator('[data-sync-choice]:checked').count(),1);await p.setViewportSize({width:390,height:850});boxes=await columns.locator(':scope > section').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,width:e.getBoundingClientRect().width})));assert.ok(Math.abs(boxes[1].x-boxes[0].x)<2);assert.ok(boxes[1].y>boxes[0].y);assert.ok(await p.locator('[data-sync-apply]').isVisible());});
 
@@ -88,4 +147,118 @@ test('copy counts do not create content differences and merge by maximum for eve
 
 test('counter merge respects duplicate IDs and does not resurrect removed cards',async t=>{const p=await fixture(t);const r=await p.evaluate(()=>{const ws=(id,copies)=>({id,data:{tab:{groups:[{items:[{id:'duplicate',text:id,copies}]}]}}});const a={workspaces:[ws('one',10),ws('two',90)]};const b={workspaces:[ws('one',20),ws('two',80)]};const merged=mergeCardCopyCounts(a,b);return {counts:merged.workspaces.map(w=>w.data.tab.groups[0].items[0].copies),empty:mergeCardCopyCounts({workspaces:[],scripts:{}},b)};});assert.deepEqual(r.counts,[20,90]);assert.deepEqual(r.empty,{workspaces:[],scripts:{}});});
 
-test('cloud counters synchronize automatically by maximum without review despite device and time differences',async t=>{const p=await fixture(t);const r=await p.evaluate(async()=>{currentUser={uid:'fixture',email:'agent@example.test'};let remote=buildSyncPayload();const card=payload=>payload.workspaces[0].data[Object.keys(payload.workspaces[0].data)[0]].groups[0].items[0];card(remote).copies=900;remote.deviceId='other';remote.updatedAt='2000-01-01T00:00:00Z';const ref={collection(){return this},doc(){return this},get:async()=>({exists:true,data:()=>remote})};firebaseDb={collection:()=>ref,runTransaction:async run=>run({get:async()=>({exists:true,data:()=>remote}),set:(_ref,data)=>{remote=JSON.parse(JSON.stringify(data));}})};await syncFromCloud();const first=card(buildSyncPayload()).copies;const local=buildSyncPayload();card(local).copies=950;localStorage.setItem(WORKSPACES_STORAGE_KEY,JSON.stringify(local.workspaces));localStorage.setItem(STORAGE_KEY,JSON.stringify(local.workspaces[0].data));await syncFromCloud();return {first,local:card(buildSyncPayload()).copies,remote:card(remote).copies,review:!!pendingCloudReview};});assert.deepEqual(r,{first:900,local:950,remote:950,review:false});});
+test('cloud counters synchronize automatically by maximum without review despite device and time differences',async t=>{const p=await fixture(t);const r=await p.evaluate(async()=>{currentUser={uid:'fixture',email:'agent@example.test'};let remote=buildSyncPayload();const card=payload=>payload.workspaces[0].data[Object.keys(payload.workspaces[0].data)[0]].groups[0].items[0];card(remote).copies=900;remote.deviceId='other';remote.updatedAt='2000-01-01T00:00:00Z';const ref={collection(){return this},doc(){return this},get:async()=>({exists:true,data:()=>remote})};firebaseDb={collection:()=>ref,runTransaction:async run=>run({get:async()=>({exists:true,data:()=>remote}),set:(_ref,data)=>{remote=JSON.parse(JSON.stringify(data));}})};await syncFromCloud();const first=card(buildSyncPayload()).copies;const local=buildSyncPayload();card(local).copies=950;localStorage.setItem(WORKSPACES_STORAGE_KEY,JSON.stringify(local.workspaces));localStorage.setItem(STORAGE_KEY,JSON.stringify(local.workspaces[0].data));await syncFromCloud();return {first,local:card(buildSyncPayload()).copies,remote:card(remote).copies,review:!!cloudContentPaused};});assert.deepEqual(r,{first:900,local:950,remote:950,review:false});});
+
+test('Microsoft login and linking use the same provider, preserving the signed-in UID', async t => {
+    const p = await fixture(t);
+    const result = await p.evaluate(async () => {
+        const providers = [];
+        class Provider {
+            constructor(id = 'google.com') {this.providerId = id;}
+            setCustomParameters() {}
+        }
+        window.firebase = {auth:{GoogleAuthProvider:Provider, OAuthProvider:Provider}};
+        firebaseAuth = {signInWithPopup:async provider => providers.push(provider.providerId)};
+        openUserAccountModal();
+        const buttons = document.querySelectorAll('[data-i18n="account.microsoft"]').length;
+        await loginWithGoogle();
+        await loginWithMicrosoft();
+        currentUser = {
+            uid:'existing-user',
+            email:'fixture@example.test',
+            linkWithPopup:async provider => providers.push(provider.providerId)
+        };
+        const button = document.createElement('button');
+        await linkMicrosoftAccount(button);
+        return {providers, buttons, uid:currentUser.uid, linked:button.dataset.i18n};
+    });
+    assert.deepEqual(result, {
+        providers:['google.com','microsoft.com','microsoft.com'],
+        buttons:2, uid:'existing-user', linked:'account.microsoftLinked'
+    });
+});
+
+test('compressed card image survives reload, cloud serialization and selective backup import', async t => {
+    const p = await fixture(t);
+    const result = await p.evaluate(async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1100;
+        const ctx = canvas.getContext('2d');
+        const noise = ctx.createImageData(canvas.width, canvas.height);
+        crypto.getRandomValues(noise.data.subarray(0, 65536));
+        for (let i = 0; i < noise.data.length; i += 4) {
+            noise.data[i] = noise.data[i % 65536];
+            noise.data[i + 3] = 255;
+        }
+        ctx.putImageData(noise, 0, 0);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const image = await compressCardImage(new File([blob], 'picture.png', {type:'image/png'}));
+        const card = document.querySelector('.tab-content.active .item-card');
+        setCardImage(card, image);
+        const payload = compactCloudPayload(buildSyncPayload());
+        const cloud = validateCloudPayload(payload);
+        const getImage = data => Object.values(data).flatMap(tab => tab.groups.flatMap(group => group.items)).find(item => item.id === card.dataset.cardId)?.image;
+        window.imageBackup = {...cloud, type:'CENTRAL_DE_SCRIPTS_FULL_BACKUP'};
+        const invalid = structuredClone(cloud.scripts);
+        Object.values(invalid)[0].groups[0].items[0].image = 'data:image/svg+xml;base64,PHN2Zz4=';
+        return {image, fits:image.length <= CARD_IMAGE_LIMIT, smaller:image.length < blob.size,
+            cloud:getImage(cloud.scripts) === image, invalid:!validateImportPayload(invalid).valid};
+    });
+    assert.equal(result.fits && result.smaller && result.cloud && result.invalid, true);
+    const backup = await p.evaluate(() => JSON.stringify(imageBackup));
+    await p.reload();
+    assert.equal(await p.locator('.item-card .card-image').first().getAttribute('src'), result.image);
+    await p.evaluate(() => setCardImage(document.querySelector('.item-card:has(.card-image)'), ''));
+    assert.equal(await p.locator('.item-card .card-image').count(), 0);
+    await p.evaluate(backup => importScripts({target:{files:[new File([backup],'backup.json')], value:''}}), backup);
+    await p.locator('#syncComparisonModal .card-image').waitFor();
+    await p.locator('[data-sync-apply]').click();
+    assert.equal(await p.locator('.item-card .card-image').first().getAttribute('src'), result.image);
+});
+
+test('attachment is available through the card menu on mobile', async t => {
+    const p = await fixture(t, {viewport:{width:390,height:850}});
+    const card = p.locator('.tab-content.active .item-card').first();
+    await card.locator('.card-more-btn').click();
+    const picker = p.waitForEvent('filechooser');
+    await p.getByRole('button', {name:'Anexar imagem'}).click();
+    const encoded = await p.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 4;
+        canvas.getContext('2d').fillRect(0, 0, 4, 4);
+        return canvas.toDataURL().split(',')[1];
+    });
+    const png = Buffer.from(encoded, 'base64');
+    await (await picker).setFiles({name:'pixel.png', mimeType:'image/png', buffer:png});
+    await card.locator('.card-image').waitFor();
+    assert.equal(await card.locator('.card-image').getAttribute('src'), 'data:image/png;base64,' + png.toString('base64'));
+    await card.locator('.card-more-btn').click();
+    await p.getByRole('button', {name:'Remover imagem'}).click();
+    assert.equal(await card.locator('.card-image').count(), 0);
+});
+
+test('legacy scripts-only cloud snapshots sync counters without replacing local workspace content', async t => {
+    const p = await fixture(t);
+    const result = await p.evaluate(async () => {
+        const first = data => Object.values(data)[0].groups[0].items[0];
+        currentUser = {uid:'fixture', email:'fixture@example.test'};
+        const local = buildSyncPayload();
+        let remote = {...local, scripts:structuredClone(local.scripts)};
+        delete remote.workspaces;
+        delete first(remote.scripts).id;
+        first(remote.scripts).copies = 500;
+        remote.deviceId = 'legacy-device';
+        const ref = {collection() {return this;}, doc() {return this;}};
+        firebaseDb = {collection:() => ref, runTransaction:async run => run({
+            get:async () => ({exists:true, data:() => remote}),
+            set:(_, payload) => {remote = structuredClone(payload);}
+        })};
+        await syncFromCloud();
+        const localCount = first(buildSyncPayload().scripts).copies;
+        const button = document.querySelector('.item-card .copy-btn');
+        await copyCardText(button);
+        await syncToCloud();
+        return {localCount, remoteCount:first(remote.scripts).copies, paused:cloudContentPaused, legacy:!remote.workspaces};
+    });
+    assert.deepEqual(result, {localCount:500, remoteCount:501, paused:false, legacy:true});
+});

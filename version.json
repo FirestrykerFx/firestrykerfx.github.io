@@ -1,9 +1,15 @@
 {
-  "version": "3.2.2",
+  "version": "3.3.0",
   "url": "https://firestrykerfx.github.io/index.html",
-  "sha256": "e1a56c6a23fe435c80252f80b1a9a13e9299dff140e1111cd593c122a1a79c15",
+  "sha256": "61e83827ef53dbe02d464891802f0c0108e23c1469dfdb3058845d8ae70616de",
   "changelog": [
-    "Copy counts sync automatically using the higher local or cloud value.",
-    "Usage-only differences no longer require comparison or confirmation."
+    "Copy counts use the highest value. Comparison is available when importing or restoring backups.",
+    "Microsoft sign-in and account linking provide access to existing scripts.",
+    "Card images are automatically compressed, synced and included in backups."
+  ],
+  "changelogPtBr": [
+    "Cópias usam o maior contador. A comparação fica disponível ao importar ou restaurar backups.",
+    "Login Microsoft e vínculo à conta existente para acessar os mesmos scripts.",
+    "Imagens nos cards com compressão automática, sincronização e inclusão em backups."
   ]
 }
