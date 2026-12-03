@@ -4571,7 +4571,7 @@ mark.custom-keyword-highlight:hover {
         <!-- Grupo Superior: Marca e Módulos Principais -->
         <div class="sidebar-group sidebar-top">
             <div class="sidebar-top-bar">
-                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.4.0 - Clique para ver o Histórico e Novidades">
+                <div class="sidebar-brand-card" onclick="openChangelogModal()" role="button" tabindex="0" title="Central de Scripts v3.4.1 - Clique para ver o Histórico e Novidades">
                     <svg class="header-logo-icon" width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="border-radius:8px; box-shadow:0 2px 8px rgba(0,122,255,0.35); flex-shrink:0;">
                         <defs>
                             <linearGradient id="appleLogoGradSidebar" x1="0" y1="0" x2="1" y2="1">
@@ -4586,7 +4586,7 @@ mark.custom-keyword-highlight:hover {
                     </svg>
                     <div class="sidebar-brand-info">
                         <span class="sidebar-brand-title">Central de Scripts</span>
-                        <span class="sidebar-brand-badge">v3.4.0</span>
+                        <span class="sidebar-brand-badge">v3.4.1</span>
                     </div>
                 </div>
                 <button type="button" class="sidebar-collapse-toggle-btn" id="sidebarCollapseToggleBtn" onclick="toggleSidebarCollapse()" title="Recolher Barra Lateral (Ctrl+B)" aria-label="Recolher Barra Lateral">
@@ -4873,7 +4873,7 @@ mark.custom-keyword-highlight:hover {
             accountStoragePrefix = owner && owner !== uid ? 'central_account_' + uid + ':' : '';
         }
 
-        const APP_VERSION = '3.4.0';
+        const APP_VERSION = '3.4.1';
         // Localize application dialogs without changing browser APIs or user data.
         function appMessage(message) {
             return window.translateAppMessage ? window.translateAppMessage(message) : message;
@@ -7893,7 +7893,11 @@ mark.custom-keyword-highlight:hover {
                     <div class="vm-body" style="padding: 16px 20px; overflow-y: auto;">
                         
                         <div class="changelog-version-card" style="border-color:#22c55e;">
-                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.340">📋 Versão 3.4.0</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.341">📋 Versão 3.4.1</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
+                            <ul class="changelog-list"><li data-i18n="release.popup341">O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.</li><li data-i18n="release.n1Defaults341">Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal.</li></ul>
+                        </div>
+                        <div class="changelog-version-card" style="border-color:#22c55e;">
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.340">📋 Versão 3.4.0</span><span class="changelog-badge">Versão Anterior</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
                             <ul class="changelog-list">
                                 <li data-i18n="release.access340">A Central exige login com uma conta ativa e separa os dados do navegador por conta.</li>
                                 <li data-i18n="release.n1Defaults340">Contas autorizadas podem adicionar padrões privados N1 PF preservando as áreas existentes.</li>
@@ -8908,6 +8912,8 @@ mark.custom-keyword-highlight:hover {
             'account.required': ['Entre na sua conta para abrir a Central de Scripts.', 'Sign in to open Central de Scripts.'],
             'account.checking': ['Verificando sua conta…', 'Verifying your account…'],
             'account.sessionUnavailable': ['Não foi possível verificar a conta. Confira a conexão e tente entrar novamente.', 'Your account could not be verified. Check your connection and sign in again.'],
+            'team.noWorkspaces': ['Nenhuma área geral disponível para publicar.', 'There are no general workspaces to publish.'],
+            'team.confirmPublish': ['Publicar as áreas gerais como padrão para toda a equipe? Confira se os cards podem ser compartilhados.', 'Publish the general workspaces as defaults for the whole team? Check that their cards can be shared.'],
             'n1.load': ['Adicionar padrões N1 PF', 'Add N1 PF defaults'],
             'n1.publish': ['Publicar padrões N1 PF', 'Publish N1 PF defaults'],
             'n1.confirm': ['Publicar este arquivo como padrão N1 PF para a equipe autorizada?', 'Publish this file as the N1 PF default for the authorized team?'],
@@ -8930,10 +8936,14 @@ mark.custom-keyword-highlight:hover {
             'account.existingLogin': ['Entre pelo provedor que você já usa. Em Minha Conta, escolha Vincular conta Microsoft para acessar os mesmos scripts.', 'Sign in with your existing provider. In My Account, choose Link Microsoft account to access the same scripts.'],
             'account.microsoftInUse': ['Esta conta Microsoft já está vinculada a outro usuário.', 'This Microsoft account is already linked to another user.'],
             'account.providerDisabled': ['Este provedor precisa ser ativado no Firebase Authentication.', 'This provider must be enabled in Firebase Authentication.'],
-            'account.popupBlocked': ['Permita janelas pop-up para concluir o vínculo da sua conta.', 'Allow pop-ups to finish linking your account.'],
+            'account.storageUnavailable': ['O navegador bloqueou o armazenamento necessário para entrar. Abra a Central em uma aba normal do navegador e tente novamente.', 'Your browser blocked the storage needed to sign in. Open the app in a regular browser tab and try again.'],
+            'account.popupBlocked': ['Permita pop-ups para este site nas configurações do navegador e tente novamente.', 'Allow pop-ups for this site in your browser settings and try again.'],
             'account.authError': ['Erro ao autenticar.', 'Sign-in failed.'],
             'account.authUnavailable': ['Não foi possível iniciar a autenticação. Verifique a configuração do Firebase.', 'Authentication is unavailable. Check your Firebase configuration.'],
             'account.signedOut': ['Você saiu da conta. O aplicativo continua em modo local.', 'You signed out. The app stays available locally.'],
+            'release.n1Defaults341': ['Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal.', 'Private N1 PF defaults are added for authorized accounts. Team-wide defaults exclude those workspaces and other personal backup data.'],
+            'release.341': ['📋 Versão 3.4.1', '📋 Version 3.4.1'],
+            'release.popup341': ['O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.', 'Sign-in uses a pop-up and explains how to allow the window if the browser blocks it.'],
             'release.340': ['📋 Versão 3.4.0', '📋 Version 3.4.0'],
             'release.access340': ['A Central exige login com uma conta ativa e separa os dados do navegador por conta.', 'An active account is required to sign in, and browser data is separated by account.'],
             'release.n1Defaults340': ['Contas autorizadas podem adicionar padrões privados N1 PF preservando as áreas existentes.', 'Authorized accounts can add private N1 PF defaults while keeping existing workspaces.'],
@@ -16203,7 +16213,6 @@ console.log('Userscript carregado');`;
                 } catch(e) {}
 
                 firebaseAuth.onAuthStateChanged(handleAuthStateChanged);
-                firebaseAuth.getRedirectResult().catch(reportSignInError);
                 console.log('Firebase inicializado com sucesso.');
                 return true;
             } catch (err) {
@@ -16441,6 +16450,7 @@ console.log('Userscript carregado');`;
                         requestNotificationPermission();
                         runStoredUserscripts(window);
                         await syncFromCloud();
+                        if (currentUser === user) void addN1Defaults({quiet:true});
                     }
                 } catch (e) {
                     if (currentUser !== user) return;
@@ -16460,7 +16470,8 @@ console.log('Userscript carregado');`;
                 'auth/account-exists-with-different-credential': 'account.existingLogin',
                 'auth/operation-not-allowed': 'account.providerDisabled',
                 'auth/credential-already-in-use': 'account.microsoftInUse',
-                'auth/popup-blocked': 'account.popupBlocked'
+                'auth/popup-blocked': 'account.popupBlocked',
+                'auth/web-storage-unsupported': 'account.storageUnavailable'
             }[error.code];
             if (error.code !== 'auth/popup-closed-by-user') {
                 appAlert(key ? appUiText(key) : appUiText('account.authError') + ' ' + (error.code || error.message));
@@ -16481,12 +16492,9 @@ console.log('Userscript carregado');`;
             try {
                 await firebaseAuth.signInWithPopup(provider);
             } catch (error) {
-                if (error.code === 'auth/popup-blocked') {
-                    try { await firebaseAuth.signInWithRedirect(provider); }
-                    catch (redirectError) { reportSignInError(redirectError); }
-                } else {
-                    reportSignInError(error);
-                }
+                // GitHub Pages and Firebase Auth use different origins. Redirects
+                // can lose the initial state on browsers that partition storage.
+                reportSignInError(error);
             }
         }
 
@@ -16822,16 +16830,39 @@ console.log('Userscript carregado');`;
             processSyncQueue();
         }
 
+        function buildGeneralTeamTemplate() {
+            const personal = buildSyncPayload();
+            const workspaces = personal.workspaces.filter(ws => !ws.id.startsWith('n1_pf_'))
+                .map(({id, name, icon, color, data, tabOrder}) => ({
+                    id, name, icon, ...(color ? {color} : {}), data, tabOrder
+                }));
+            const active = workspaces.find(ws => ws.id === personal.activeWorkspaceId) || workspaces[0];
+            if (!active) throw new Error(appUiText('team.noWorkspaces'));
+            return compactCloudPayload({
+                schemaVersion: personal.schemaVersion,
+                revision: personal.revision,
+                deviceId: personal.deviceId,
+                updatedBy: personal.updatedBy,
+                updatedAt: personal.updatedAt,
+                workspaces,
+                activeWorkspaceId: active.id,
+                scripts: active.data,
+                tabOrder: active.tabOrder,
+                clients: [],
+                scratchpad: ''
+            });
+        }
+
         /* Função para o Administrador publicar seus scripts atuais como padrão global para toda a equipe */
         async function pushCurrentScriptsAsTeamDefault() {
             if (!isCurrentUserAdmin()) {
                 appAlert('Apenas administradores podem definir o padrão corporativo da equipe.');
                 return;
             }
-            if (!appConfirm('Deseja publicar TODOS os seus scripts atuais como o modelo padrão oficial da equipe no Firestore?\n\nTodos os novos atendentes que entrarem na Central receberão exatamente esta base de 11 abas.')) return;
+            if (!appConfirm(appUiText('team.confirmPublish'))) return;
             
             try {
-                const payload = compactCloudPayload(buildSyncPayload());
+                const payload = buildGeneralTeamTemplate();
                 checkCloudPayloadSize(payload);
                 await Promise.all([
                     firebaseDb.collection('templates').doc('default_scripts').set(payload),
@@ -16909,25 +16940,27 @@ console.log('Userscript carregado');`;
             input.click();
         }
 
-        async function addN1Defaults() {
+        async function addN1Defaults({quiet = false} = {}) {
             if (!(hasN1Access || isCurrentUserAdmin()) || !document.body.classList.contains('session-ready')) return;
             const uid = currentUser.uid;
             try {
                 const snapshot = await firebaseDb.collection('templates').doc('n1_pf').get({source:'server'});
                 if (currentUser?.uid !== uid) return;
-                if (!snapshot.exists) { appAlert(appUiText('n1.missing')); return; }
+                if (!snapshot.exists) { if (!quiet) appAlert(appUiText('n1.missing')); return; }
                 const data = validateCloudPayload(snapshot.data());
                 const workspaces = getWorkspaces();
                 const existing = new Set(workspaces.map(ws => ws.id));
                 const additions = (data.workspaces || []).filter(ws => !existing.has(ws.id));
-                if (!additions.length) { showToast(appUiText('n1.existing'), 'info'); return; }
+                if (!additions.length) { if (!quiet) showToast(appUiText('n1.existing'), 'info'); return; }
                 if (workspaces.length + additions.length > 40) throw new Error(appUiText('sync.error'));
                 appStorage.setItem(WORKSPACES_STORAGE_KEY, JSON.stringify([...workspaces, ...additions]));
                 markLocalChange();
                 renderWorkspacesList();
                 syncToCloudDebounced();
-                showToast(appUiText('n1.loaded'), 'success');
-            } catch (error) { appAlert(error.message); }
+                if (!quiet) showToast(appUiText('n1.loaded'), 'success');
+            } catch (error) {
+                if (currentUser?.uid === uid && !quiet) appAlert(error.message);
+            }
         }
 
         function openUserAccountModal() {
@@ -18060,36 +18093,7 @@ service cloud.firestore {
             overlay.querySelector('#admBtnRefresh').onclick = loadAdminUsers;
             overlay.querySelector('#admBtnFirestoreRules').onclick = openFirestoreRulesModal;
 
-            overlay.querySelector('#admBtnPushDefaults').onclick = async () => {
-                if (!appConfirm('Deseja salvar a lista atual de scripts como o modelo padrão global da empresa no Firestore? Novos atendentes que conectarem receberão esta base.')) return;
-                try {
-                    const appData = getAppData();
-                    const payload = {
-                        scripts: appData,
-                        tabOrder: getSavedTabOrder(appData),
-                        customDefaults: getCustomDefaults(),
-                        settings: {
-                            theme: appStorage.getItem(THEME_KEY) || 'dark',
-                            layout: appStorage.getItem(LAYOUT_KEY) || 'grid',
-                            scale: parseFloat(appStorage.getItem(SCALE_KEY)) || 1
-                        },
-                        updatedBy: currentUser.email,
-                        updatedAt: new Date().toISOString()
-                    };
-                    // Salva em templates/default_scripts e global_settings/default_scripts para compatibilidade total
-                    await Promise.all([
-                        firebaseDb.collection('templates').doc('default_scripts').set(payload),
-                        firebaseDb.collection('global_settings').doc('default_scripts').set(payload)
-                    ]);
-                    if (typeof showToast === 'function') {
-                        showToast('Scripts padrão corporativos atualizados na nuvem com sucesso!', 'success');
-                    } else {
-                        appAlert('Scripts padrão corporativos atualizados na nuvem com sucesso!');
-                    }
-                } catch(e) {
-                    appAlert('Erro ao salvar scripts corporativos: ' + (e.message || e));
-                }
-            };
+            overlay.querySelector('#admBtnPushDefaults').onclick = pushCurrentScriptsAsTeamDefault;
 
             loadAdminUsers();
             document.body.appendChild(overlay);

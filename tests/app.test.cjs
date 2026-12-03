@@ -12,7 +12,7 @@ const close=async p=>p.evaluate(()=>document.querySelectorAll('.var-modal-overla
 const copied=p=>p.evaluate(()=>window.copied.at(-1));
 async function fillTicket(p,tpl){await p.locator(`[data-tpl="${tpl}"]`).click();for(const id of ['tkPhone'])await p.locator('#'+id).fill('48999998888');for(const [id,value]of Object.entries({tkRua:'Rua Exemplo, 10',tkBairro:'Centro',tkEndEvento:'Salão exemplo',tkDataHoraEvento:'20/12/2030 19:00',tkQtdEvento:'150'}))if(await p.locator('#'+id).count())await p.locator('#'+id).fill(value);}
 
-test('inline JavaScript compiles and version is consistent',()=>{const html=fs.readFileSync(path.join(root,'index.html'),'utf8');let count=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))if(!/\bsrc\s*=/.test(m[1])){new vm.Script(m[2]);count++;}assert.equal(count,3);assert.ok(html.includes("APP_VERSION = '3.4.0'"));assert.ok(html.includes('sidebar-brand-badge">v3.4.0'));});
+test('inline JavaScript compiles and version is consistent',()=>{const html=fs.readFileSync(path.join(root,'index.html'),'utf8');let count=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))if(!/\bsrc\s*=/.test(m[1])){new vm.Script(m[2]);count++;}assert.equal(count,3);assert.ok(html.includes("APP_VERSION = '3.4.1'"));assert.ok(html.includes('sidebar-brand-badge">v3.4.1'));});
 
 test('required fields block copy, focus the missing input and retain user text',async t=>{const p=await fixture(t);await lang(p,'en');await open(p,'openTicketFormModal');await p.locator('#tkProblemaSemAcesso').fill('Manual: Cliente relata problemas de conexão.');await p.locator('#btnCopyTicket').click();assert.equal(await p.evaluate(()=>copied.length),0);assert.equal(await p.locator('#tkPhone').getAttribute('aria-invalid'),'true');assert.equal(await p.evaluate(()=>document.activeElement.id),'tkPhone');await p.locator('#tkPhone').fill('48999998888');await p.locator('#btnCopyTicket').click();assert.ok((await copied(p)).includes('Manual: Cliente relata problemas de conexão.'));await open(p,'openTestFormModal');await p.locator('#btnCopyTestOutput').click();assert.equal(await p.evaluate(()=>copied.length),1);await p.locator('#tstContato').fill('protocolo ABC123');await p.locator('#tstResumo').fill('Teste concluído manualmente');await p.locator('#btnCopyTestOutput').click();assert.ok((await copied(p)).includes('Teste concluído manualmente'));});
 
@@ -299,4 +299,60 @@ test('login gate requires an active profile and separates browser storage by UID
     } finally {
         await context.close();
     }
+});
+
+test('blocked Google popup provides retry instructions without starting a redirect', async t => {
+    const p = await fixture(t);
+    const login = await p.evaluate(async () => {
+        let popupCalls = 0;
+        let redirectCalls = 0;
+        const alerts = [];
+        class GoogleProvider { setCustomParameters() {} }
+        window.firebase = {auth:{GoogleAuthProvider:GoogleProvider}};
+        firebaseAuth = {
+            signInWithPopup:async () => {
+                if (++popupCalls === 1) throw {code:'auth/popup-blocked'};
+            },
+            signInWithRedirect:async () => { redirectCalls++; }
+        };
+        appAlert = message => alerts.push(message);
+        await loginWithGoogle();
+        await loginWithGoogle();
+        return {popupCalls,redirectCalls,alerts};
+    });
+    assert.equal(login.popupCalls, 2);
+    assert.equal(login.redirectCalls, 0);
+    assert.equal(login.alerts.length, 1);
+    assert.match(login.alerts[0], /Permita pop-ups|Allow pop-ups/);
+});
+
+test('general team templates exclude private workspaces and personal backup data', async t => {
+    const p = await fixture(t);
+    const result = await p.evaluate(() => {
+        const workspaces = getWorkspaces();
+        const personal = structuredClone(workspaces[0]);
+        personal.id = 'n1_pf_internal';
+        personal.name = 'Private N1';
+        workspaces[0].history = [{data:personal.data}];
+        setWorkspaces([...workspaces, personal]);
+        appStorage.setItem(ACTIVE_WORKSPACE_KEY, personal.id);
+        appStorage.setItem(SCRATCHPAD_KEY, 'Private scratchpad');
+        appStorage.setItem(CLIENTS_KEY, JSON.stringify([{name:'Private customer'}]));
+        const payload = buildGeneralTeamTemplate();
+        return {
+            workspaces:payload.workspaces.map(ws => ws.id),
+            active:payload.activeWorkspaceId,
+            history:payload.workspaces.some(ws => 'history' in ws),
+            clients:payload.clients,
+            scratchpad:payload.scratchpad,
+            hasTrash:'trash' in payload,
+            hasDefaults:'customDefaults' in payload
+        };
+    });
+    assert.ok(result.workspaces.length);
+    assert.ok(result.workspaces.includes(result.active));
+    assert.ok(result.workspaces.every(id => !id.startsWith('n1_pf_')));
+    assert.deepEqual(result.clients, []);
+    assert.equal(result.scratchpad, '');
+    assert.equal(result.history || result.hasTrash || result.hasDefaults, false);
 });

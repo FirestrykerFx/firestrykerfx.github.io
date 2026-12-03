@@ -1,6 +1,6 @@
 # Central de Scripts
 
-Aplicação estática em `index.html`, compatível com GitHub Pages e uso local. Versão: **3.4.0**.
+Aplicação estática em `index.html`, compatível com GitHub Pages e uso local. Versão: **3.4.1**.
 
 ## Desenvolvimento e verificação
 
@@ -58,10 +58,14 @@ Use o menu **⋮** do card para anexar, substituir ou remover uma imagem. Cada c
 
 A imagem fica no próprio card em `localStorage`, no documento existente do Firestore e nos backups JSON. O tamanho codificado de cada anexo fica em até 96 KiB. O aplicativo verifica um orçamento de 900 KiB para o documento completo antes de anexar ou enviar à nuvem, com margem para o limite de 1 MiB do Firestore. O espaço disponível depende dos demais scripts, imagens e históricos. Backups JSON contêm os anexos e podem ser abertos offline. [Limites do Firestore](https://firebase.google.com/docs/firestore/quotas)
 
+## Login no Safari
+
+Google e Microsoft usam a janela pop-up do Firebase Authentication. No Safari para Mac, se o navegador bloquear a janela, permita pop-ups para `firestrykerfx.github.io` em **Safari → Ajustes → Sites → Janelas pop-up**. Em iPhone ou iPad, confira a opção **Bloquear Pop-ups** nos ajustes do Safari. Abra a Central pela URL original em uma aba comum. [Orientação oficial do Firebase sobre armazenamento e login](https://firebase.google.com/docs/auth/web/redirect-best-practices).
+
 ## Login obrigatório e padrões privados N1 PF
 
 A Central abre após a verificação do perfil ativo pelo Firebase. Google e Microsoft continuam disponíveis. Sair bloqueia a interface, inclusive os atalhos e o Dock. Os dados locais da instalação anterior ficam associados ao primeiro UID ativo que entrar neste navegador. Outros UIDs usam armazenamento separado.
 
 Os padrões N1 PF ficam no documento privado `templates/n1_pf`. A equipe de operação precisa aplicar as regras candidatas [firestore.rules](firestore.rules) após validá-las com as regras que já estão em produção. Use o Firebase Admin SDK para atribuir a custom claim **`n1_pf: true`** somente aos UIDs autorizados, preservando as demais claims. Peça aos usuários que entrem novamente para obter um token atualizado. Sessões de administrador Google já verificadas têm acesso administrativo ao documento.
 
-Em **Minha Conta → Publicar padrões N1 PF**, um administrador escolhe o JSON privado fornecido fora do repositório. Em seguida, **Minha Conta → Adicionar padrões N1 PF** importa apenas as áreas ausentes. A base está dividida em Atendimento, Conectividade, Visitas e instalações, Conta e financeiro e Serviços e materiais. Repetir a operação preserva as áreas já adicionadas e suas edições locais. Os anexos podem ser adicionados depois nos cards.
+Em **Minha Conta → Publicar padrões N1 PF**, um administrador escolhe o JSON privado fornecido fora do repositório. Ao entrar, as contas autorizadas recebem as áreas ausentes automaticamente. **Minha Conta → Adicionar padrões N1 PF** também permite solicitar a importação. A base está dividida em Atendimento, Conectividade, Visitas e instalações, Conta e financeiro e Serviços e materiais. Repetir a operação preserva as áreas já adicionadas e suas edições locais. Os anexos podem ser adicionados depois nos cards.

@@ -1,13 +1,13 @@
 {
-  "version": "3.4.0",
+  "version": "3.4.1",
   "url": "https://firestrykerfx.github.io/index.html",
-  "sha256": "4852e9259b31c73b7a638ab8d23f616e3a0a06262d37e2dac52f5a12352ef957",
+  "sha256": "313ef99397efe1212de3306e4f9d143396d4e38aedce310ec84eff71ceb49d6b",
   "changelog": [
-    "An active account is required to sign in, and browser data is separated by account.",
-    "Authorized accounts can add private N1 PF defaults while keeping existing workspaces."
+    "Sign-in uses a pop-up and explains how to allow the window if the browser blocks it.",
+    "Private N1 PF defaults are added for authorized accounts. Team-wide defaults exclude those workspaces and other personal backup data."
   ],
   "changelogPtBr": [
-    "A Central exige login com uma conta ativa e separa os dados do navegador por conta.",
-    "Contas autorizadas podem adicionar padrões privados N1 PF preservando as áreas existentes."
+    "O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.",
+    "Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal."
   ]
 }
