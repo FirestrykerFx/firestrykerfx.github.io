@@ -1619,7 +1619,7 @@
         .vm-hint { opacity: .85; }
         .vm-chip { font-family: Consolas, 'Courier New', monospace; font-size: 12px; background: color-mix(in srgb, var(--text-color) 10%, transparent); border: 1px solid var(--border-color); border-radius: 6px; padding: 1px 7px; }
         .vm-rows { display: flex; flex-direction: column; gap: 10px; }
-        .vm-row { display: grid; grid-template-columns: 1fr 1fr 140px auto; gap: 10px; align-items: center; }
+        .vm-row { display: grid; grid-template-columns: 1fr 1fr 140px auto auto; gap: 8px; align-items: center; }
         .vm-row .var-modal-input { margin: 0; width: 100%; box-sizing: border-box; padding: 9px 12px; }
         .vm-del { width: 36px; height: 36px; border: none; border-radius: 8px; background: #d9363e; color: #fff; cursor: pointer; font-size: 14px; }
         .vm-del:hover { background: #ec4a52; }
@@ -1627,6 +1627,17 @@
         .vm-add:hover { background: var(--btn-add-hover); }
         .vm-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border-color); }
         @media (max-width: 600px) { .vm-row { grid-template-columns: 1fr auto; } .vm-row .vm-value, .vm-row .vm-mode { grid-column: 1 / -1; } }
+        .vm-guide { background: color-mix(in srgb, var(--accent-color) 8%, var(--tab-bg)); border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color)); border-radius: 10px; padding: 11px 13px; font-size: 12px; line-height: 1.55; }
+        .vm-guide h3 { margin: 0 0 6px; color: var(--title-color); font-size: 13px; }
+        .vm-guide ol { margin: 6px 0 8px 20px; padding: 0; }
+        .vm-guide code, .vm-var-example code { background: color-mix(in srgb, var(--text-color) 10%, transparent); border-radius: 4px; padding: 1px 4px; }
+        .vm-var-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 7px; margin-top: 8px; }
+        .vm-var-example { background: color-mix(in srgb, var(--card-bg) 80%, transparent); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 9px; font-size: 11px; }
+        .vm-var-example strong { color: var(--title-color); }
+        .vm-test-btn { border: 1px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 12%, transparent); color: var(--text-color); border-radius: 7px; padding: 4px 7px; cursor: pointer; font-size: 11px; white-space: nowrap; }
+        .vm-test-btn:hover { background: var(--accent-color); color: #fff; }
+        .vm-row .vm-test-btn { align-self: center; }
+        @media (max-width: 600px) { .vm-row .vm-test-btn { grid-column: 1 / -1; justify-self: start; } }
 
         /* ===== Quadro estilo Trello ===== */
         .board { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding: 4px 2px 24px; width: 100%; box-sizing: border-box; }
@@ -1667,8 +1678,27 @@
         body.editing .add-card-btn, body.editing .add-col-btn { display: block; }
         body.editing .col-title { border-color: var(--border-color); background-color: var(--textarea-bg); }
         body:not(.editing) .column.no-title .col-head { display: none; }
-        body.editing .column { flex-basis: calc(360px * var(--card-scale)); max-height: none; }
-        body.editing .item-textarea { height: auto; min-height: 150px; max-height: 60vh; resize: vertical; font-size: 13px; line-height: 1.55; padding: 10px; }
+        body.editing .column { flex-basis: calc(300px * var(--card-scale)); max-height: none; }
+        body.editing .item-card { padding: 7px 8px; gap: 5px; }
+        body.editing .item-textarea { height: auto; min-height: 104px; max-height: 42vh; resize: vertical; font-size: 12px; line-height: 1.45; padding: 8px; }
+        body.editing .items-list { gap: 6px; }
+        body.editing .column { gap: 6px; padding: 8px; }
+        body.editing .items-list.drop-active::after {
+            content: 'Solte aqui para colocar no final';
+            display: block;
+            min-height: 34px;
+            box-sizing: border-box;
+            border: 1px dashed var(--accent-color);
+            border-radius: 8px;
+            color: var(--accent-color);
+            font-size: 11px;
+            text-align: center;
+            padding: 9px 6px;
+            background: color-mix(in srgb, var(--accent-color) 9%, transparent);
+        }
+        body.editing .tabs { min-height: 38px; }
+        body.editing .tab { padding: 6px 9px; gap: 5px; font-size: 12px; }
+        body.editing .tab.dragging { outline: 2px dashed var(--accent-color); outline-offset: -2px; }
         .layout-list .board { flex-direction: column; align-items: stretch; overflow-x: visible; }
         .layout-list .column { flex: 0 0 auto; width: 100%; max-width: none; max-height: none; margin: 0; box-sizing: border-box; }
         .layout-list .add-col-btn { flex: 0 0 auto; align-self: flex-start; width: 200px; }
@@ -7226,6 +7256,8 @@ mark.custom-keyword-highlight:hover {
         let draggedTabId = null;
         let draggedCard = null;
         let draggedCol = null;
+        let dragPointer = null;
+        let dragScrollFrame = null;
         let activeAlarmInterval = null;
         let activeAlarmClientIndex = -1;
         let currentClientFilter = 'all';
@@ -11863,6 +11895,33 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             tabsBar.innerHTML = '';
             contentContainer.innerHTML = '';
 
+            // No modo edição, a própria barra aceita o arraste entre as abas,
+            // inclusive nas áreas vazias das extremidades. A ordem visual só é
+            // persistida quando o usuário solta a aba.
+            if (!tabsBar.dataset.dragOrderBound) {
+                tabsBar.dataset.dragOrderBound = 'true';
+                tabsBar.addEventListener('dragover', (e) => {
+                    if (!isEditing || !draggedTabId) return;
+                    e.preventDefault();
+                    const source = tabsBar.querySelector(`.tab[data-tabid="${safeCssEscape(draggedTabId)}"]`);
+                    if (!source) return;
+                    const tabs = [...tabsBar.querySelectorAll('.tab:not(.dragging)')];
+                    const barRect = tabsBar.getBoundingClientRect();
+                    let target = null;
+                    if (e.clientX > barRect.left + 44) {
+                        target = tabs.find(tab => e.clientX < tab.getBoundingClientRect().left + tab.getBoundingClientRect().width / 2) || null;
+                    }
+                    const newTabButton = tabsBar.querySelector('.new-tab-btn');
+                    if (target && target !== source) tabsBar.insertBefore(source, target);
+                    else if (!target && newTabButton && source !== newTabButton) tabsBar.insertBefore(source, newTabButton);
+                });
+                tabsBar.addEventListener('drop', (e) => {
+                    if (!isEditing || !draggedTabId) return;
+                    e.preventDefault();
+                    persistTabDomOrder(tabsBar);
+                });
+            }
+
             const clientsTabId = 'tab_clients_alarm';
             const tabIds = getSavedTabOrder(data);
 
@@ -11929,9 +11988,6 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                 tabEl.addEventListener('drop', (e) => {
                     if (isEditing) {
                         e.preventDefault();
-                        if (draggedTabId && draggedTabId !== tabId) {
-                            reorderTabs(draggedTabId, tabId);
-                        }
                     }
                 });
 
@@ -12723,17 +12779,6 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                     saveAppData();
                 }
             });
-            newCard.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                if (!isEditing || !draggedCard) return;
-                const listContainer = container;
-                const afterElement = getDragAfterElement(listContainer, e.clientX, e.clientY);
-                if (afterElement == null) {
-                    listContainer.appendChild(draggedCard);
-                } else {
-                    listContainer.insertBefore(draggedCard, afterElement);
-                }
-            });
 
             headerRow.appendChild(handle);
 
@@ -12993,49 +13038,90 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             list.addEventListener('dragover', (e) => {
                 if (!isEditing || !draggedCard) return;
                 e.preventDefault();
+                list.classList.add('drop-active');
                 const after = getDragAfterElement(list, e.clientX, e.clientY);
                 if (after == null) list.appendChild(draggedCard); else list.insertBefore(draggedCard, after);
+            });
+            list.addEventListener('dragleave', (e) => {
+                if (!list.contains(e.relatedTarget)) list.classList.remove('drop-active');
             });
             return col;
         }
 
-        /* Rolagem automática ao arrastar card, coluna ou aba perto das bordas */
-        document.addEventListener('dragover', e => {
-            if (!(draggedCard || draggedTabId || draggedCol)) return;
-            const EDGE = 70, MAX = 26;
-            const speed = (d) => Math.ceil(MAX * Math.min(1, (EDGE - d) / EDGE));
+        /* Rolagem contínua ao arrastar card, coluna ou aba perto das bordas. */
+        function stopDragAutoScroll() {
+            dragPointer = null;
+            if (dragScrollFrame) cancelAnimationFrame(dragScrollFrame);
+            dragScrollFrame = null;
+            document.querySelectorAll('.items-list.drop-active').forEach(el => el.classList.remove('drop-active'));
+        }
+
+        function runDragAutoScroll() {
+            dragScrollFrame = null;
+            if (!dragPointer || !(draggedCard || draggedTabId || draggedCol)) return;
+
+            const EDGE = 82, MAX = 32;
+            const speed = (distance) => Math.max(2, Math.ceil(MAX * Math.min(1, (EDGE - distance) / EDGE)));
             const canScroll = (el, axis) => {
                 const cs = getComputedStyle(el);
-                return axis === 'y' ? /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1
-                                    : /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
+                return axis === 'y'
+                    ? /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1
+                    : /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
             };
-            let dx = 0, dy = 0;
-            for (let el = e.target instanceof Element ? e.target : null; el && el !== document.body && (!dx || !dy); el = el.parentElement) {
+            let scrolledY = false;
+            let scrolledX = false;
+
+            for (let el = dragPointer.target instanceof Element ? dragPointer.target : null;
+                 el && el !== document.body;
+                 el = el.parentElement) {
                 const r = el.getBoundingClientRect();
-                if (!dy && canScroll(el, 'y')) {
-                    if (e.clientY - r.top < EDGE && el.scrollTop > 0) { dy = -speed(e.clientY - r.top); el.scrollTop += dy; }
-                    else if (r.bottom - e.clientY < EDGE && el.scrollTop + el.clientHeight < el.scrollHeight) { dy = speed(r.bottom - e.clientY); el.scrollTop += dy; }
+                if (!scrolledY && canScroll(el, 'y')) {
+                    if (dragPointer.y - r.top < EDGE && el.scrollTop > 0) {
+                        el.scrollTop -= speed(dragPointer.y - r.top);
+                        scrolledY = true;
+                    } else if (r.bottom - dragPointer.y < EDGE && el.scrollTop + el.clientHeight < el.scrollHeight - 1) {
+                        el.scrollTop += speed(r.bottom - dragPointer.y);
+                        scrolledY = true;
+                    }
                 }
-                if (!dx && canScroll(el, 'x')) {
-                    if (e.clientX - r.left < EDGE && el.scrollLeft > 0) { dx = -speed(e.clientX - r.left); el.scrollLeft += dx; }
-                    else if (r.right - e.clientX < EDGE && el.scrollLeft + el.clientWidth < el.scrollWidth) { dx = speed(r.right - e.clientX); el.scrollLeft += dx; }
+                if (!scrolledX && canScroll(el, 'x')) {
+                    if (dragPointer.x - r.left < EDGE && el.scrollLeft > 0) {
+                        el.scrollLeft -= speed(dragPointer.x - r.left);
+                        scrolledX = true;
+                    } else if (r.right - dragPointer.x < EDGE && el.scrollLeft + el.clientWidth < el.scrollWidth - 1) {
+                        el.scrollLeft += speed(r.right - dragPointer.x);
+                        scrolledX = true;
+                    }
                 }
+                if (scrolledY && scrolledX) break;
             }
-            if (!dy) {   // página inteira
-                if (e.clientY < EDGE) window.scrollBy(0, -speed(e.clientY));
-                else if (window.innerHeight - e.clientY < EDGE) window.scrollBy(0, speed(window.innerHeight - e.clientY));
-            }
-            if (!dx) {
-                const tabs = document.getElementById('tabsBar');
-                if (tabs && canScroll(tabs, 'x')) {
-                    const r = tabs.getBoundingClientRect();
-                    if (e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20) {
-                        if (e.clientX - r.left < EDGE) tabs.scrollLeft -= speed(e.clientX - r.left);
-                        else if (r.right - e.clientX < EDGE) tabs.scrollLeft += speed(r.right - e.clientX);
+
+            const tabs = document.getElementById('tabsBar');
+            if (!scrolledX && tabs && canScroll(tabs, 'x')) {
+                const r = tabs.getBoundingClientRect();
+                if (dragPointer.y >= r.top - 20 && dragPointer.y <= r.bottom + 20) {
+                    if (dragPointer.x - r.left < EDGE && tabs.scrollLeft > 0) {
+                        tabs.scrollLeft -= speed(dragPointer.x - r.left);
+                    } else if (r.right - dragPointer.x < EDGE && tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1) {
+                        tabs.scrollLeft += speed(r.right - dragPointer.x);
                     }
                 }
             }
+
+            if (dragPointer.y < EDGE) window.scrollBy(0, -speed(dragPointer.y));
+            else if (window.innerHeight - dragPointer.y < EDGE) window.scrollBy(0, speed(window.innerHeight - dragPointer.y));
+
+            dragScrollFrame = requestAnimationFrame(runDragAutoScroll);
+        }
+
+        document.addEventListener('dragover', e => {
+            if (!(draggedCard || draggedTabId || draggedCol)) return;
+            e.preventDefault();
+            dragPointer = { x: e.clientX, y: e.clientY, target: e.target };
+            if (!dragScrollFrame) dragScrollFrame = requestAnimationFrame(runDragAutoScroll);
         });
+        document.addEventListener('drop', stopDragAutoScroll);
+        document.addEventListener('dragend', stopDragAutoScroll);
 
         function deleteColumn(col) {
             pushUndoSnapshot('Exclusão de Coluna');
@@ -13150,6 +13236,27 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                 loadAppData();
                 syncToCloudDebounced();
             }
+        }
+
+        function persistTabDomOrder(tabsBar) {
+            if (!tabsBar) return;
+            const data = getAppData();
+            const domOrder = [...tabsBar.querySelectorAll('.tab[data-tabid]')]
+                .map(tab => tab.getAttribute('data-tabid'))
+                .filter(id => data[id]);
+            if (!domOrder.length) return;
+
+            const currentOrder = getSavedTabOrder(data);
+            const order = [...domOrder, ...currentOrder.filter(id => !domOrder.includes(id))];
+            saveTabOrder(order);
+
+            const reorderedData = {};
+            order.forEach(k => { if (data[k]) reorderedData[k] = data[k]; });
+            Object.keys(data).forEach(k => { if (!reorderedData[k]) reorderedData[k] = data[k]; });
+            setAppData(reorderedData);
+            markLocalChange();
+            loadAppData();
+            syncToCloudDebounced();
         }
 
         function addNewTab() {
@@ -13380,10 +13487,26 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             });
         }
 
+        async function testVariableToken(variableName) {
+            const name = String(variableName || '').trim().toLowerCase().replace(/[^a-z0-9_+ -]/g, '');
+            if (!name) {
+                appAlert('Informe o nome da variável antes de testar.');
+                return;
+            }
+            const sample = `Teste de substituição para (${name}): (${name})`;
+            const result = await resolveVariables(sample);
+            if (result === null) {
+                if (typeof showToast === 'function') showToast('Teste cancelado.', 'info');
+                return;
+            }
+            appAlert(`✅ A variável (${name}) foi processada.\n\nResultado do teste:\n${result}`);
+        }
+
         /* Modal de Gestão de Variáveis Padrão com modo Automático / Pop-up (⚙️ Variáveis) */
         function openVarManagerModal() {
             const defaults = getCustomDefaults();
-            const names = Object.keys(defaults).filter(k => !HIDDEN_VARS.includes(k));
+            const automaticNames = ['saudacao', 'data', 'hora', 'prazo', 'prezado'];
+            const names = [...new Set([...automaticNames, ...Object.keys(defaults)])].filter(k => !HIDDEN_VARS.includes(k));
 
             const overlay = document.createElement('div');
             overlay.className = 'var-modal-overlay';
@@ -13408,8 +13531,24 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             body.className = 'vm-body';
             const desc = document.createElement('p');
             desc.className = 'vm-desc';
-            desc.innerHTML = 'Configure os valores padrão e escolha se a variável será <strong>Automática</strong> (usa o valor salvo sem perguntar) ou <strong>Pop-up</strong> (abre janela de digitação a cada cópia). As variáveis desta lista aparecem no menu <strong>Inserir</strong>; ao excluir uma daqui, ela sai do menu.'
-                + '<br><br><strong>Como usar:</strong> escreva o nome da variável entre parênteses no texto do card, por exemplo <code>(nome)</code> ou <code>(protocolo)</code>. Ao clicar em Copiar, ela é trocada pelo valor padrão (Automático) ou pelo que você digitar no pop-up. No modo edição, digitar <code>(</code> abre a lista de sugestões. Também existem as automáticas <code>(data)</code>, <code>(hora)</code>, <code>(hora+2)</code>, <code>(prazo)</code> e <code>(saudacao)</code>.';
+            desc.innerHTML = 'Configure os valores padrão e escolha se a variável será <strong>Automática</strong> (usa o valor salvo sem perguntar) ou <strong>Pop-up</strong> (abre uma janela de digitação a cada cópia). As variáveis cadastradas aparecem no menu <strong>Inserir</strong> e no autocomplete do modo edição.';
+            const guide = document.createElement('div');
+            guide.className = 'vm-guide';
+            guide.innerHTML = '<h3>📘 Como usar, testar e escolher</h3>'
+                + '<ol><li>No texto do card, escreva o token entre parênteses, por exemplo <code>(cliente)</code> ou <code>(protocolo)</code>.</li>'
+                + '<li>Escolha <strong>Automática</strong> para dados fixos do atendente/empresa ou <strong>Pop-up</strong> para dados que mudam a cada cliente.</li>'
+                + '<li>Clique em <strong>🧪 Testar</strong> na linha da variável. O sistema fará uma cópia de teste e mostrará o valor substituído; no modo Pop-up, ele abrirá a mesma janela usada na cópia real.</li>'
+                + '<li>Depois de salvar, use o botão <strong>Inserir</strong> no modo edição ou digite <code>(</code> dentro do card para selecionar uma variável.</li></ol>'
+                + '<strong>Regra prática:</strong> use Automática para <code>(atendente)</code>, <code>(empresa)</code> e links fixos; use Pop-up para <code>(cliente)</code>, <code>(telefone)</code>, <code>(protocolo)</code>, <code>(endereco)</code> e demais dados específicos do atendimento.';
+            const examples = document.createElement('div');
+            examples.className = 'vm-var-guide';
+            Object.entries(VARIABLE_GUIDE).forEach(([key, info]) => {
+                const item = document.createElement('div');
+                item.className = 'vm-var-example';
+                item.innerHTML = `<strong>(${escapeHtml(key)})</strong> — ${escapeHtml(info[0])}<br><span>Exemplo: <code>${escapeHtml(info[1])}</code></span>`;
+                examples.appendChild(item);
+            });
+            guide.appendChild(examples);
             const rows = document.createElement('div');
             rows.className = 'vm-rows';
 
@@ -13437,13 +13576,20 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                     <option value="popup" ${mode === 'popup' ? 'selected' : ''}>Pop-up de Digitação</option>
                 `;
 
+                const test = document.createElement('button');
+                test.className = 'vm-test-btn';
+                test.type = 'button';
+                test.textContent = '🧪 Testar';
+                test.title = 'Testar esta variável com a mesma lógica usada ao copiar';
+                test.onclick = () => testVariableToken(n.value.trim() || name);
+
                 const del = document.createElement('button');
                 del.className = 'vm-del';
                 del.textContent = '🗑';
                 del.title = 'Remover variável';
                 del.onclick = () => row.remove();
 
-                row.append(n, v, m, del);
+                row.append(n, v, m, test, del);
                 rows.appendChild(row);
                 return n;
             }
@@ -13454,7 +13600,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             add.className = 'vm-add';
             add.textContent = '+ Adicionar variável';
             add.onclick = () => { const n = addRow('', { val: '', mode: 'auto' }); n.focus(); };
-            body.append(desc, rows, add);
+            body.append(desc, guide, rows, add);
 
             const foot = document.createElement('div');
             foot.className = 'vm-foot';
@@ -13537,8 +13683,36 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
         }
 
         const AUTO_VARS = ['saudacao', 'data', 'prazo', 'hora', 'sr_sra', 'prezado'];
-        const SEED_VARS = ['nome', 'telefone', 'protocolo', 'plano', 'horas', 'link', 'data_desligamento', 'atendente', 'empresa', 'cidade', 'setor', 'usuario', 'senha'];
+        const SEED_VARS = ['nome', 'telefone', 'protocolo', 'plano', 'horas', 'link', 'data_desligamento', 'atendente', 'empresa', 'cidade', 'setor', 'usuario', 'senha', 'email', 'cliente', 'problema', 'endereco', 'rua', 'bairro', 'wifi', 'quantidade'];
         const HIDDEN_VARS = ['usuario_looke', 'senha_looke'];
+
+        const VARIABLE_GUIDE = {
+            saudacao: ['Cumprimento automático conforme o horário.', '(saudacao), sou o (atendente).', 'Automática'],
+            data: ['Data atual ou uma data calculada, como (data+2).', 'Previsão: (data).', 'Automática'],
+            hora: ['Hora atual; também aceita (hora+2).', 'Retorno previsto às (hora).', 'Automática'],
+            prazo: ['Três dias úteis; aceita (prazo+5).', 'Prazo de retorno: (prazo).', 'Automática'],
+            nome: ['Nome do atendente ou responsável configurado.', 'Olá, sou o (nome).', 'Preenchimento'],
+            cliente: ['Nome do cliente/assinante atendido.', 'Olá, (cliente)!', 'Preenchimento'],
+            telefone: ['Telefone ou WhatsApp do cliente.', 'Contato: (telefone).', 'Preenchimento'],
+            protocolo: ['Número do protocolo do atendimento.', 'Seu protocolo é (protocolo).', 'Preenchimento'],
+            plano: ['Plano contratado pelo cliente.', 'Seu plano é o (plano).', 'Preenchimento'],
+            horas: ['Horário ou período disponível para atendimento.', 'Qual o melhor horário? (horas)', 'Preenchimento'],
+            link: ['Link específico que será enviado ao cliente.', 'Acesse: (link)', 'Preenchimento'],
+            data_desligamento: ['Data de desligamento ou encerramento programado.', 'O desligamento ocorrerá em (data_desligamento).', 'Preenchimento'],
+            atendente: ['Nome de quem está realizando o atendimento.', 'Sou o (atendente).', 'Preenchimento'],
+            empresa: ['Nome da empresa ou condomínio.', 'Atendimento para (empresa).', 'Preenchimento'],
+            cidade: ['Cidade do cliente ou do atendimento.', 'Atendemos em (cidade).', 'Preenchimento'],
+            setor: ['Setor/departamento responsável.', 'Vou encaminhar ao (setor).', 'Preenchimento'],
+            usuario: ['Usuário de acesso a um aplicativo/portal.', 'Usuário: (usuario)', 'Preenchimento'],
+            senha: ['Senha que deve ser informada com cuidado.', 'Senha provisória: (senha)', 'Preenchimento'],
+            email: ['E-mail usado no cadastro ou ativação.', 'E-mail: (email)', 'Preenchimento'],
+            problema: ['Resumo do problema relatado pelo cliente.', 'Problema informado: (problema)', 'Preenchimento'],
+            endereco: ['Endereço ou ponto de acesso completo.', 'Endereço: (endereco)', 'Preenchimento'],
+            rua: ['Rua e número do local da visita.', 'Rua: (rua)', 'Preenchimento'],
+            bairro: ['Bairro do endereço informado.', 'Bairro: (bairro)', 'Preenchimento'],
+            wifi: ['Nome e senha da rede Wi-Fi do evento/local.', 'Wi-Fi: (wifi)', 'Preenchimento'],
+            quantidade: ['Quantidade de pessoas ou equipamentos.', 'Quantidade: (quantidade)', 'Preenchimento']
+        };
 
         function isKnownVar(v) {
             const n = v.slice(1, -1).trim().toLowerCase();
@@ -13547,11 +13721,43 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
 
         /* Cadastra uma vez as variáveis que antes eram fixas, para poderem ser excluídas de verdade */
         function ensureVarSeed() {
-            const FLAG = 'scripts_vars_seed_v1';
-            try { if (appStorage.getItem(FLAG)) return; } catch (e) { return; }
             const defs = getCustomDefaults();
-            SEED_VARS.forEach(k => { if (!(k in defs)) defs[k] = { val: '', mode: 'popup' }; });
-            setCustomDefaults(defs);
+            let changed = false;
+            SEED_VARS.forEach(k => {
+                if (!(k in defs)) {
+                    defs[k] = { val: '', mode: 'popup' };
+                    changed = true;
+                }
+            });
+            if (changed) setCustomDefaults(defs);
+        }
+
+        function ensureStandardVariableTemplates() {
+            const FLAG = 'scripts_standard_variables_v1';
+            try { if (appStorage.getItem(FLAG)) return; } catch (e) {}
+            const data = getAppData();
+            const replacements = [
+                ['- Título: \n- Descrição problema: \n- Melhor horário: \n- Telefone: \n- Plano:  \n- Ponto de acesso: \n- valor: verificar no local', '- Título: (cliente)\n- Descrição problema: (problema)\n- Melhor horário: (horas)\n- Telefone: (telefone)\n- Plano: (plano)\n- Ponto de acesso: (endereco)\n- valor: verificar no local'],
+                ['SEM ACESSO\n\n- Título: Sem acesso\n- Descrição problema: LOS, reiniciou os equipamentos mas sem sucesso.\n\n- Melhor horário: \n- Telefone: \n- Plano:   \n- Ponto de acesso: \n- valor: verificar no local', 'SEM ACESSO\n\n- Título: Sem acesso\n- Descrição problema: LOS, reiniciou os equipamentos mas sem sucesso.\n\n- Melhor horário: (horas)\n- Telefone: (telefone)\n- Plano: (plano)\n- Ponto de acesso: (endereco)\n- valor: verificar no local'],
+                ['- Contato: \n- Relato: lentidão/youtube/whatsapp/netflix', '- Contato: (telefone)\n- Relato: lentidão/youtube/whatsapp/netflix'],
+                ['- Nome da rua: \n- Bairro: \n- Cidade: \n- Ponto de referencia: \n- Cor da casa e se é madeira ou material: \n- Telefone que atenda para contato:\n- Horário que teria gente no local para atender o técnico: ', '- Nome da rua: (rua)\n- Bairro: (bairro)\n- Cidade: (cidade)\n- Ponto de referencia: (endereco)\n- Cor da casa e se é madeira ou material: \n- Telefone que atenda para contato: (telefone)\n- Horário que teria gente no local para atender o técnico: (horas)'],
+                ['- Melhor horário: qualquer horário\n- Telefone:\n- Endereço:\n- Localização:\n- Equipamentos no local: ', '- Melhor horário: (horas)\n- Telefone: (telefone)\n- Endereço: (endereco)\n- Localização: (cidade)\n- Equipamentos no local: '],
+                ['Endereço:  \n-Loc: \n-Data e hora:\n-Rede: Privado ou Publico\n-Nome do wifi e senha:\n-Quantidade de pessoas:\n-Contato:  ', 'Endereço: (endereco)\n-Loc: (cidade)\n-Data e hora: (data) às (hora)\n-Rede: Privado ou Publico\n-Nome do wifi e senha: (wifi)\n-Quantidade de pessoas: (quantidade)\n-Contato: (telefone)']
+            ];
+            let changed = false;
+            const updateItem = (item) => {
+                if (!item || typeof item.text !== 'string') return;
+                replacements.forEach(([from, to]) => {
+                    if (item.text.includes(from)) {
+                        item.text = item.text.replace(from, to);
+                        changed = true;
+                    }
+                });
+            };
+            Object.values(data).forEach(tab => {
+                (tab.groups || []).forEach(group => (group.items || []).forEach(updateItem));
+            });
+            if (changed) setAppData(data);
             try { appStorage.setItem(FLAG, '1'); } catch (e) {}
         }
 
@@ -19163,6 +19369,7 @@ service cloud.firestore {
                 migrateV2();
                 initModoAtendimentoUI();
                 ensureVarSeed();
+                ensureStandardVariableTemplates();
                 renderCommandBar();
                 loadAppData();
                 applyCardScale(parseFloat(appStorage.getItem(SCALE_KEY)) || 1);
