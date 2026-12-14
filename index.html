@@ -139,6 +139,11 @@
             display: flex;
         }
 
+        .var-autocomplete { display: none; position: fixed; z-index: 100000; min-width: 190px; max-height: 220px; overflow-y: auto; padding: 4px; background: var(--card-bg, #252526); color: var(--title-color, #fff); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 12px; }
+        .var-autocomplete.show { display: block; }
+        .var-autocomplete-item { padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+        .var-autocomplete-item.selected, .var-autocomplete-item:hover { background: var(--accent-color); color: #fff; }
+        .quick-commands-hint { flex: 1 0 100%; font-size: 11px; opacity: .75; line-height: 1.4; }
         .cmd-chip {
             background-color: var(--tab-bg);
             color: var(--title-color);
@@ -4539,7 +4544,11 @@ mark.custom-keyword-highlight:hover {
             object-fit: contain;
             align-self: start;
             border-radius: 6px;
+            cursor: zoom-in;
+            transition: filter .15s ease, box-shadow .15s ease;
         }
+        .card-image:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 55%, transparent); }
+        .card-image:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
         body:not(.session-ready) > :not(#loginGate):not(script) { display: none !important; }
         body.session-ready > #loginGate { display: none; }
         #loginGate { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
@@ -4586,7 +4595,7 @@ mark.custom-keyword-highlight:hover {
                     </svg>
                     <div class="sidebar-brand-info">
                         <span class="sidebar-brand-title">Central de Scripts</span>
-                        <span class="sidebar-brand-badge">v3.4.2</span>
+                        <span class="sidebar-brand-badge">v3.4.4</span>
                     </div>
                 </div>
                 <button type="button" class="sidebar-collapse-toggle-btn" id="sidebarCollapseToggleBtn" onclick="toggleSidebarCollapse()" title="Recolher Barra Lateral (Ctrl+B)" aria-label="Recolher Barra Lateral">
@@ -4792,7 +4801,7 @@ mark.custom-keyword-highlight:hover {
 
         <!-- Barra de comandos rápidos (só aparece no modo edição) -->
         <div class="quick-commands-bar" onmousedown="if (event.target.tagName === 'BUTTON') event.preventDefault()">
-            <span style="font-size: 11px; opacity: 0.7;">Inserir:</span>
+            <span class="quick-commands-hint" data-i18n="quickcmd.hint">💡 Como usar variáveis: clique dentro do texto de um card e depois em um botão abaixo, ou digite "(" no texto e escolha na lista (↑ ↓ e Enter). Ao copiar, (nome), (data) etc. são trocados pelos valores reais.</span>
             <span id="cmdChips" style="display: contents;"><button class="cmd-chip" title="Insere (saudacao): Bom dia, Boa tarde ou Boa noite">(saudacao)</button><button class="cmd-chip" title="Insere (data): data de hoje">(data)</button><button class="cmd-chip" title="Insere (hora): hora atual">(hora)</button><button class="cmd-chip" title="Insere (hora+2): hora atual + 2 horas">(hora+2)</button><button class="cmd-chip" title="Insere (prazo): 3 dias úteis a partir de hoje">(prazo)</button><button class="cmd-chip" title="Insere (nome)">(nome)</button><button class="cmd-chip" title="Insere (telefone)">(telefone)</button><button class="cmd-chip" title="Insere (protocolo)">(protocolo)</button><button class="cmd-chip" title="Insere (plano)">(plano)</button><button class="cmd-chip" title="Insere (horas)">(horas)</button><button class="cmd-chip" title="Insere (link)">(link)</button><button class="cmd-chip" title="Insere (data_desligamento)">(data_desligamento)</button><button class="cmd-chip" title="Insere (atendente)">(atendente)</button><button class="cmd-chip" title="Insere (empresa)">(empresa)</button><button class="cmd-chip" title="Insere (cidade)">(cidade)</button><button class="cmd-chip" title="Insere (setor)">(setor)</button><button class="cmd-chip" title="Insere (usuario)">(usuario)</button><button class="cmd-chip" title="Insere (senha)">(senha)</button><button class="cmd-chip" title="Insere (email)">(email)</button><button class="cmd-chip" title="Insere (cliente)">(cliente)</button></span>
         </div>
 
@@ -4873,7 +4882,7 @@ mark.custom-keyword-highlight:hover {
             accountStoragePrefix = owner && owner !== uid ? 'central_account_' + uid + ':' : '';
         }
 
-        const APP_VERSION = '3.4.2';
+        const APP_VERSION = '3.4.4';
         // Localize application dialogs without changing browser APIs or user data.
         function appMessage(message) {
             return window.translateAppMessage ? window.translateAppMessage(message) : message;
@@ -7893,7 +7902,15 @@ mark.custom-keyword-highlight:hover {
                     <div class="vm-body" style="padding: 16px 20px; overflow-y: auto;">
                         
                         <div class="changelog-version-card" style="border-color:#22c55e;">
-                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.342">📋 Versão 3.4.2</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.344">📋 Versão 3.4.4</span><span class="changelog-badge">Versão Atual</span></div><span style="font-size:11px;opacity:0.75;">14/12/2026</span></div>
+                            <ul class="changelog-list"><li data-i18n="release.fixes344">Corrigido o menu de variáveis que ficava solto na tela depois de sair do modo edição; instruções de uso das variáveis na barra de inserção; rolagem automática ao arrastar cards, colunas e abas até as bordas.</li></ul>
+                        </div>
+                        <div class="changelog-version-card" style="border-color:#22c55e;">
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.343">📋 Versão 3.4.3</span><span class="changelog-badge">Versão Anterior</span></div><span style="font-size:11px;opacity:0.75;">12/12/2026</span></div>
+                            <ul class="changelog-list"><li data-i18n="release.imageViewer343">Imagens anexadas aos cards agora abrem ampliadas ao clicar, com zoom, arrastar, setas para navegar e botão de baixar. Funciona também no Dock e na revisão de sincronização.</li></ul>
+                        </div>
+                        <div class="changelog-version-card" style="border-color:#22c55e;">
+                            <div class="changelog-version-header"><div class="changelog-version-title"><span data-i18n="release.342">📋 Versão 3.4.2</span><span class="changelog-badge">Versão Anterior</span></div><span style="font-size:11px;opacity:0.75;">03/12/2026</span></div>
                             <ul class="changelog-list"><li data-i18n="release.n1Import342">Os padrões N1 PF usam a importação existente. Usuários ativos recebem as áreas ausentes ao entrar.</li></ul>
                         </div>
                         <div class="changelog-version-card" style="border-color:#22c55e;">
@@ -8928,6 +8945,16 @@ mark.custom-keyword-highlight:hover {
             'image.invalid': ['Escolha uma imagem PNG, JPEG ou WebP de até 20 MiB.', 'Choose a PNG, JPEG or WebP image up to 20 MiB.'],
             'image.capacity': ['O backup excede o limite da nuvem. Reduza a quantidade de imagens ou exporte um backup local.', 'The backup exceeds the cloud limit. Reduce the number of images or export a local backup.'],
             'image.saveError': ['Não foi possível salvar a imagem no navegador.', 'The image could not be saved in the browser.'],
+            'image.view': ['Clique para ampliar a imagem', 'Click to enlarge the image'],
+            'quickcmd.hint': ['💡 Como usar variáveis: clique dentro do texto de um card e depois em um botão abaixo, ou digite "(" no texto e escolha na lista (↑ ↓ e Enter). Ao copiar, (nome), (data) etc. são trocados pelos valores reais.', '💡 Using variables: click inside a card text and then a button below, or type "(" in the text and pick from the list (↑ ↓ and Enter). When copying, (name), (date) etc. are replaced with real values.'],
+            'image.viewer': ['Visualizador de imagem', 'Image viewer'],
+            'image.close': ['Fechar (Esc)', 'Close (Esc)'],
+            'image.zoomIn': ['Aumentar zoom (+)', 'Zoom in (+)'],
+            'image.zoomOut': ['Diminuir zoom (-)', 'Zoom out (-)'],
+            'image.fit': ['Ajustar à tela (0)', 'Fit to screen (0)'],
+            'image.download': ['Baixar imagem', 'Download image'],
+            'image.prev': ['Imagem anterior (←)', 'Previous image (←)'],
+            'image.next': ['Próxima imagem (→)', 'Next image (→)'],
             'account.google': ['Entrar com Google', 'Sign in with Google'],
             'account.microsoft': ['Entrar com Microsoft', 'Sign in with Microsoft'],
             'account.linkMicrosoft': ['Vincular conta Microsoft', 'Link Microsoft account'],
@@ -8944,6 +8971,10 @@ mark.custom-keyword-highlight:hover {
             'release.n1Defaults341': ['Padrões privados N1 PF são adicionados às contas autorizadas. O padrão geral exclui essas áreas e os demais dados do backup pessoal.', 'Private N1 PF defaults are added for authorized accounts. Team-wide defaults exclude those workspaces and other personal backup data.'],
             'release.342': ['📋 Versão 3.4.2', '📋 Version 3.4.2'],
             'release.n1Import342': ['Os padrões N1 PF usam a importação existente. Usuários ativos recebem as áreas ausentes ao entrar.', 'N1 PF defaults use the existing import flow. Active users receive missing workspaces when signing in.'],
+            'release.343': ['📋 Versão 3.4.3', '📋 Version 3.4.3'],
+            'release.imageViewer343': ['Imagens anexadas aos cards agora abrem ampliadas ao clicar, com zoom, arrastar, setas para navegar e botão de baixar. Funciona também no Dock e na revisão de sincronização.', 'Card images now open enlarged on click, with zoom, drag, arrow-key navigation and a download button. Also works in the Dock and the sync review.'],
+            'release.344': ['📋 Versão 3.4.4', '📋 Version 3.4.4'],
+            'release.fixes344': ['Corrigido o menu de variáveis que ficava solto na tela depois de sair do modo edição; instruções de uso das variáveis na barra de inserção; rolagem automática ao arrastar cards, colunas e abas até as bordas.', 'Fixed the variables menu left on screen after leaving edit mode; usage instructions in the insert bar; automatic scrolling when dragging cards, columns and tabs to the edges.'],
             'release.341': ['📋 Versão 3.4.1', '📋 Version 3.4.1'],
             'release.popup341': ['O login usa pop-up e orienta como liberar a janela quando o navegador bloqueia sua abertura.', 'Sign-in uses a pop-up and explains how to allow the window if the browser blocks it.'],
             'release.340': ['📋 Versão 3.4.0', '📋 Version 3.4.0'],
@@ -9649,7 +9680,7 @@ mark.custom-keyword-highlight:hover {
                 const tab=workspace?.data?.[location?.[1]];
                 const path=[workspace?.name||entry[which+'WorkspaceName'],tab?.name||entry.name,entry[which+'ColumnName']].filter(Boolean).map((text,index)=>['💼 ','📑 ','▦ '][index]+text).join(' › ');
                 const metadata=['id','tags','favorite','color','copies','alarm'].filter(key=>value[key]!==undefined&&value[key]!==''&&(key!=='tags'||value[key].length));
-                return `<div class="sync-card-path">${data(path)}</div><div class="sync-card-text" data-user-content="true">${safe(value.text||'')}</div>${isCardImage(value.image) ? `<img class="card-image" loading="lazy" data-i18n-alt="image.alt" src="${value.image}" alt="${safe(appUiText('image.alt'))}">` : ''}${metadata.length?`<dl class="sync-friendly-fields">${metadata.map(key=>`<div><dt data-i18n="sync.field.${key}">${appUiText('sync.field.'+key)}</dt><dd>${data(syncFriendlyValue(value[key],key,payload))}</dd></div>`).join('')}</dl>`:''}`;
+                return `<div class="sync-card-path">${data(path)}</div><div class="sync-card-text" data-user-content="true">${safe(value.text||'')}</div>${isCardImage(value.image) ? `<img class="card-image" loading="lazy" tabindex="0" role="button" data-i18n-alt="image.alt" data-i18n-title="image.view" title="${safe(appUiText('image.view'))}" src="${value.image}" alt="${safe(appUiText('image.alt'))}">` : ''}${metadata.length?`<dl class="sync-friendly-fields">${metadata.map(key=>`<div><dt data-i18n="sync.field.${key}">${appUiText('sync.field.'+key)}</dt><dd>${data(syncFriendlyValue(value[key],key,payload))}</dd></div>`).join('')}</dl>`:''}`;
             }
             if(entry.kind==='client')return `<dl class="sync-friendly-fields">${['name','contact','alarm','recurrence','status','obs'].filter(key=>value[key]!==undefined).map(key=>`<div><dt data-i18n="sync.field.${key}">${appUiText('sync.field.'+key)}</dt><dd>${data(syncFriendlyValue(value[key],key,payload))}</dd></div>`).join('')}</dl>`;
             if(entry.kind==='customDefaults')return `<div class="sync-variable-list">${Object.entries(value||{}).map(([key,item])=>`<div><strong data-user-content="true">${safe('('+key+')')}</strong><div class="sync-value" data-user-content="true">${safe(typeof item==='object'?item.val:item)}</div><small>${safe(syncFriendlyValue(typeof item==='object'?item.mode:'auto','mode',payload))}</small></div>`).join('')}</div>`;
@@ -11300,6 +11331,10 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             preview.dataset.i18nAlt = 'image.alt';
             preview.loading = 'lazy';
             preview.src = image;
+            preview.tabIndex = 0;
+            preview.setAttribute('role', 'button');
+            preview.dataset.i18nTitle = 'image.view';
+            preview.title = appUiText('image.view');
             card.querySelector('.card-actions').before(preview);
         }
 
@@ -11399,6 +11434,276 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             closeAllHeaderDropdowns();
             setCardImage(card, '');
         }
+
+        /* ===== 3.4.3: Visualizador de imagens dos cards (ampliar ao clicar) ===== */
+        const IMAGE_VIEWER_CSS = `
+            .imgv-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:rgba(6,8,12,.92);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;animation:imgvFade .14s ease-out}
+            @keyframes imgvFade{from{opacity:0}to{opacity:1}}
+            .imgv-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));position:relative;z-index:2;flex:0 0 auto}
+            .imgv-count{font-size:13px;opacity:.85;min-width:48px}
+            .imgv-spacer{flex:1}
+            .imgv-btn{min-width:38px;height:38px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font:600 17px/1 system-ui,sans-serif;cursor:pointer;box-shadow:none;transform:none}
+            .imgv-btn:hover:not(:disabled){background:rgba(255,255,255,.22)}
+            .imgv-btn:disabled{opacity:.35;cursor:default}
+            .imgv-btn:focus-visible{outline:2px solid #5ac8fa;outline-offset:2px}
+            .imgv-zoom{min-width:68px;font-size:13px}
+            .imgv-stage{position:relative;flex:1 1 auto;overflow:hidden;touch-action:none;cursor:zoom-out}
+            .imgv-img{position:absolute;left:50%;top:50%;max-width:none!important;max-height:none!important;margin:0;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.6);background:conic-gradient(#d9dbe0 25%,#f2f3f5 0 50%,#d9dbe0 0 75%,#f2f3f5 0) 0 0/16px 16px;will-change:transform;cursor:zoom-in;-webkit-user-drag:none}
+            .imgv-img.zoomed{cursor:grab}
+            .imgv-img.grabbing{cursor:grabbing}
+            .imgv-nav{position:absolute;top:50%;margin-top:-26px;width:46px;height:52px;z-index:2;font-size:28px;padding:0}
+            .imgv-prev{left:12px}
+            .imgv-next{right:12px}
+            @media (prefers-reduced-motion:reduce){.imgv-overlay{animation:none}}
+        `;
+        let activeImageViewer = null;
+
+        function closeImageViewer() {
+            if (activeImageViewer) activeImageViewer.close();
+        }
+
+        function imageViewerFile(dataUrl) {
+            const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl || '');
+            if (!match) return null;
+            const binary = atob(match[2]);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return { blob: new Blob([bytes], { type: match[1] }), ext: match[1] === 'image/jpeg' ? 'jpg' : match[1].slice(6) };
+        }
+
+        function openImageViewer(source) {
+            const doc = source && source.ownerDocument;
+            if (!doc || !doc.body) return;
+            const srcOf = el => el.currentSrc || el.src || '';
+            if (!isCardImage(srcOf(source))) return;   // só imagens validadas do app, nunca endereços externos
+            closeImageViewer();
+            const win = doc.defaultView || window;
+            if (!doc.getElementById('imageViewerStyle')) {
+                const style = doc.createElement('style');
+                style.id = 'imageViewerStyle';
+                style.setAttribute('data-transient', 'true');
+                style.textContent = IMAGE_VIEWER_CSS;
+                doc.head.appendChild(style);
+            }
+
+            // Navegação entre as imagens visíveis do mesmo contexto (aba, Dock ou revisão de sincronização).
+            const scope = (source.closest('.comp-card') && source.closest('.comp-card').parentElement)
+                || source.closest('.sync-review, .var-modal-overlay, .usm-overlay, #contentContainer') || doc;
+            const sources = [...scope.querySelectorAll('img.card-image')]
+                .filter(el => el === source || (el.getClientRects().length > 0 && isCardImage(srcOf(el))));
+            const items = sources.map(srcOf);
+            let index = Math.max(0, sources.indexOf(source));
+
+            const MAX_ZOOM = 8;
+            let z = 1, tx = 0, ty = 0, fit = 1, natW = 1, natH = 1;
+            const pointers = new Map();
+            let moved = 0, multi = false, pinch = null;
+
+            const make = (tag, className) => { const node = doc.createElement(tag); if (className) node.className = className; return node; };
+            const viewer = make('div', 'imgv-overlay');
+            viewer.setAttribute('data-transient', 'true');
+            viewer.setAttribute('role', 'dialog');
+            viewer.setAttribute('aria-modal', 'true');
+            viewer.setAttribute('aria-label', appUiText('image.viewer'));
+
+            const button = (name, cls, text, key, action) => {
+                const b = make('button', 'imgv-btn ' + cls);
+                b.type = 'button';
+                b.textContent = text;
+                b.dataset.imgv = name;
+                b.title = appUiText(key);
+                b.setAttribute('aria-label', appUiText(key));
+                b.addEventListener('click', event => { event.stopPropagation(); action(); });
+                return b;
+            };
+            const counter = make('span', 'imgv-count');
+            const zoomOutBtn = button('zoom-out', '', '−', 'image.zoomOut', () => zoomTo(z / 1.25));
+            const zoomBtn = button('zoom', 'imgv-zoom', '100%', 'image.fit', () => zoomTo(1));
+            const zoomInBtn = button('zoom-in', '', '+', 'image.zoomIn', () => zoomTo(z * 1.25));
+            const downloadBtn = button('download', '', '⬇', 'image.download', downloadCurrent);
+            const closeBtn = button('close', '', '✕', 'image.close', close);
+            const prevBtn = button('prev', 'imgv-nav imgv-prev', '‹', 'image.prev', () => show(index - 1));
+            const nextBtn = button('next', 'imgv-nav imgv-next', '›', 'image.next', () => show(index + 1));
+            const bar = make('div', 'imgv-bar');
+            bar.append(counter, make('span', 'imgv-spacer'), zoomOutBtn, zoomBtn, zoomInBtn, downloadBtn, closeBtn);
+            const stage = make('div', 'imgv-stage');
+            const image = make('img', 'imgv-img');
+            image.draggable = false;
+            stage.appendChild(image);
+            viewer.append(bar, stage);
+            if (items.length > 1) viewer.append(prevBtn, nextBtn);
+            doc.body.appendChild(viewer);
+
+            function apply() {
+                const w = stage.clientWidth, h = stage.clientHeight;
+                const ox = Math.max(0, (natW * fit * z - w) / 2), oy = Math.max(0, (natH * fit * z - h) / 2);
+                tx = Math.min(ox, Math.max(-ox, tx));
+                ty = Math.min(oy, Math.max(-oy, ty));
+                image.style.transform = 'translate(-50%,-50%) translate(' + tx + 'px,' + ty + 'px) scale(' + z + ')';
+                image.classList.toggle('zoomed', z > 1.001);
+                zoomBtn.textContent = Math.round(fit * z * 100) + '%';
+                zoomOutBtn.disabled = z <= 1.001;
+                zoomInBtn.disabled = z >= MAX_ZOOM - 0.001;
+            }
+
+            function layout() {
+                const w = stage.clientWidth, h = stage.clientHeight;
+                fit = Math.min(4, Math.max(0.01, Math.min((w - 24) / natW, (h - 24) / natH)));   // amplia imagens pequenas até 4x
+                image.style.width = natW * fit + 'px';
+                image.style.height = natH * fit + 'px';
+                apply();
+            }
+
+            function zoomTo(next, px = 0, py = 0) {
+                next = Math.min(MAX_ZOOM, Math.max(1, next));
+                const ratio = next / z;
+                tx = px - (px - tx) * ratio;
+                ty = py - (py - ty) * ratio;
+                z = next;
+                if (z <= 1.001) { z = 1; tx = 0; ty = 0; }
+                apply();
+            }
+
+            function show(next) {
+                index = (next + items.length) % items.length;
+                z = 1; tx = 0; ty = 0;
+                counter.textContent = items.length > 1 ? (index + 1) + ' / ' + items.length : '';
+                image.style.visibility = 'hidden';
+                image.alt = appUiText('image.alt');
+                image.onload = () => {
+                    natW = image.naturalWidth || 1;
+                    natH = image.naturalHeight || 1;
+                    layout();
+                    image.style.visibility = 'visible';
+                };
+                image.src = items[index];
+            }
+
+            function downloadCurrent() {
+                const file = imageViewerFile(items[index]);
+                if (!file) return;
+                const url = URL.createObjectURL(file.blob);
+                const link = doc.createElement('a');
+                link.href = url;
+                link.download = 'card-image-' + (index + 1) + '.' + file.ext;
+                doc.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+            }
+
+            function stageCenterOffset(clientX, clientY) {
+                const rect = stage.getBoundingClientRect();
+                return [clientX - rect.left - rect.width / 2, clientY - rect.top - rect.height / 2];
+            }
+
+            function tap(event) {
+                const r = image.getBoundingClientRect();
+                const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+                if (!inside) { close(); return; }   // clique fora da imagem fecha
+                const [px, py] = stageCenterOffset(event.clientX, event.clientY);
+                zoomTo(z > 1.001 ? 1 : Math.min(MAX_ZOOM, Math.max(2.5, 1 / fit)), px, py);
+            }
+
+            stage.addEventListener('pointerdown', event => {
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                try { stage.setPointerCapture(event.pointerId); } catch (e) {}
+                pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY });
+                if (pointers.size === 1) { moved = 0; multi = false; }
+                if (pointers.size === 2) {
+                    multi = true;
+                    const [a, b] = [...pointers.values()];
+                    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z };
+                }
+            });
+            stage.addEventListener('pointermove', event => {
+                const point = pointers.get(event.pointerId);
+                if (!point) return;
+                const dx = event.clientX - point.x, dy = event.clientY - point.y;
+                point.x = event.clientX; point.y = event.clientY;
+                moved = Math.max(moved, Math.hypot(event.clientX - point.sx, event.clientY - point.sy));
+                if (pointers.size === 2 && pinch) {
+                    const [a, b] = [...pointers.values()];
+                    const [cx, cy] = stageCenterOffset((a.x + b.x) / 2, (a.y + b.y) / 2);
+                    zoomTo(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), cx, cy);
+                } else if (pointers.size === 1 && z > 1.001 && moved > 3) {
+                    image.classList.add('grabbing');
+                    tx += dx; ty += dy;
+                    apply();
+                }
+            });
+            const endPointer = event => {
+                if (!pointers.has(event.pointerId)) return;
+                pointers.delete(event.pointerId);
+                if (pointers.size < 2) pinch = null;
+                if (pointers.size === 0) {
+                    image.classList.remove('grabbing');
+                    if (event.type === 'pointerup' && !multi && moved < 6) tap(event);
+                }
+            };
+            stage.addEventListener('pointerup', endPointer);
+            stage.addEventListener('pointercancel', endPointer);
+            viewer.addEventListener('wheel', event => {
+                event.preventDefault();
+                const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+                const [px, py] = stageCenterOffset(event.clientX, event.clientY);
+                zoomTo(z * Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.0015)), px, py);
+            }, { passive: false });
+
+            function onKey(event) {
+                if (!viewer.isConnected) return;
+                const key = event.key;
+                const handled = () => { event.preventDefault(); event.stopPropagation(); };
+                if (key === 'Escape') { handled(); close(); }
+                else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+                    if (items.length > 1) { handled(); show(index + (key === 'ArrowLeft' ? -1 : 1)); }
+                    else if (z > 1.001) { handled(); tx += key === 'ArrowLeft' ? 80 : -80; apply(); }
+                } else if ((key === 'ArrowUp' || key === 'ArrowDown') && z > 1.001) {
+                    handled(); ty += key === 'ArrowUp' ? 80 : -80; apply();
+                } else if (key === '+' || key === '=') { handled(); zoomTo(z * 1.25); }
+                else if (key === '-' || key === '_') { handled(); zoomTo(z / 1.25); }
+                else if (key === '0') { handled(); zoomTo(1); }
+                else if (key === 'Tab') {   // mantém o foco dentro do visualizador
+                    const nodes = [...viewer.querySelectorAll('button:not(:disabled)')];
+                    const at = nodes.indexOf(doc.activeElement);
+                    if (!nodes.length) handled();
+                    else if (event.shiftKey && at <= 0) { handled(); nodes[nodes.length - 1].focus(); }
+                    else if (!event.shiftKey && (at === -1 || at === nodes.length - 1)) { handled(); nodes[0].focus(); }
+                }
+            }
+
+            function close() {
+                doc.removeEventListener('keydown', onKey, true);
+                win.removeEventListener('resize', layout);
+                viewer.remove();
+                if (activeImageViewer === api) activeImageViewer = null;
+                if (source.isConnected && typeof source.focus === 'function') source.focus({ preventScroll: true });
+            }
+
+            const api = { close };
+            activeImageViewer = api;
+            doc.addEventListener('keydown', onKey, true);
+            win.addEventListener('resize', layout);
+            show(index);
+            closeBtn.focus({ preventScroll: true });
+        }
+
+        // Clique (ou Enter/Espaço) em qualquer miniatura do documento principal abre o visualizador.
+        document.addEventListener('click', event => {
+            const img = event.target && event.target.closest ? event.target.closest('img.card-image') : null;
+            if (!img) return;
+            event.preventDefault();
+            event.stopPropagation();
+            openImageViewer(img);
+        }, true);
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const img = event.target && event.target.matches && event.target.matches('img.card-image[tabindex]') ? event.target : null;
+            if (!img) return;
+            event.preventDefault();
+            event.stopPropagation();
+            openImageViewer(img);
+        }, true);
 
         function ensureItemId(item) {
             if (!item) return { id: createStableId(), text: '' };
@@ -12694,6 +12999,44 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             return col;
         }
 
+        /* Rolagem automática ao arrastar card, coluna ou aba perto das bordas */
+        document.addEventListener('dragover', e => {
+            if (!(draggedCard || draggedTabId || draggedCol)) return;
+            const EDGE = 70, MAX = 26;
+            const speed = (d) => Math.ceil(MAX * Math.min(1, (EDGE - d) / EDGE));
+            const canScroll = (el, axis) => {
+                const cs = getComputedStyle(el);
+                return axis === 'y' ? /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1
+                                    : /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
+            };
+            let dx = 0, dy = 0;
+            for (let el = e.target instanceof Element ? e.target : null; el && el !== document.body && (!dx || !dy); el = el.parentElement) {
+                const r = el.getBoundingClientRect();
+                if (!dy && canScroll(el, 'y')) {
+                    if (e.clientY - r.top < EDGE && el.scrollTop > 0) { dy = -speed(e.clientY - r.top); el.scrollTop += dy; }
+                    else if (r.bottom - e.clientY < EDGE && el.scrollTop + el.clientHeight < el.scrollHeight) { dy = speed(r.bottom - e.clientY); el.scrollTop += dy; }
+                }
+                if (!dx && canScroll(el, 'x')) {
+                    if (e.clientX - r.left < EDGE && el.scrollLeft > 0) { dx = -speed(e.clientX - r.left); el.scrollLeft += dx; }
+                    else if (r.right - e.clientX < EDGE && el.scrollLeft + el.clientWidth < el.scrollWidth) { dx = speed(r.right - e.clientX); el.scrollLeft += dx; }
+                }
+            }
+            if (!dy) {   // página inteira
+                if (e.clientY < EDGE) window.scrollBy(0, -speed(e.clientY));
+                else if (window.innerHeight - e.clientY < EDGE) window.scrollBy(0, speed(window.innerHeight - e.clientY));
+            }
+            if (!dx) {
+                const tabs = document.getElementById('tabsBar');
+                if (tabs && canScroll(tabs, 'x')) {
+                    const r = tabs.getBoundingClientRect();
+                    if (e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20) {
+                        if (e.clientX - r.left < EDGE) tabs.scrollLeft -= speed(e.clientX - r.left);
+                        else if (r.right - e.clientX < EDGE) tabs.scrollLeft += speed(r.right - e.clientX);
+                    }
+                }
+            }
+        });
+
         function deleteColumn(col) {
             pushUndoSnapshot('Exclusão de Coluna');
             const hasText = [...col.querySelectorAll('.item-textarea')].some(t => t.value.trim());
@@ -13065,7 +13408,8 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             body.className = 'vm-body';
             const desc = document.createElement('p');
             desc.className = 'vm-desc';
-            desc.innerHTML = 'Configure os valores padrão e escolha se a variável será <strong>Automática</strong> (usa o valor salvo sem perguntar) ou <strong>Pop-up</strong> (abre janela de digitação a cada cópia). As variáveis desta lista aparecem no menu <strong>Inserir</strong>; ao excluir uma daqui, ela sai do menu.';
+            desc.innerHTML = 'Configure os valores padrão e escolha se a variável será <strong>Automática</strong> (usa o valor salvo sem perguntar) ou <strong>Pop-up</strong> (abre janela de digitação a cada cópia). As variáveis desta lista aparecem no menu <strong>Inserir</strong>; ao excluir uma daqui, ela sai do menu.'
+                + '<br><br><strong>Como usar:</strong> escreva o nome da variável entre parênteses no texto do card, por exemplo <code>(nome)</code> ou <code>(protocolo)</code>. Ao clicar em Copiar, ela é trocada pelo valor padrão (Automático) ou pelo que você digitar no pop-up. No modo edição, digitar <code>(</code> abre a lista de sugestões. Também existem as automáticas <code>(data)</code>, <code>(hora)</code>, <code>(hora+2)</code>, <code>(prazo)</code> e <code>(saudacao)</code>.';
             const rows = document.createElement('div');
             rows.className = 'vm-rows';
 
@@ -13433,6 +13777,7 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
             }
             isEditing = !isEditing;
             document.body.classList.toggle('editing', isEditing);
+            const acMenu = document.getElementById('varAutocompleteMenu'); if (acMenu) acMenu.classList.remove('show');
             const rBtn = document.getElementById('restoreBtn'); if (rBtn) rBtn.style.display = isEditing ? '' : 'none';
             const btn = document.getElementById('editToggleBtn');
 
@@ -15573,7 +15918,16 @@ Valor: ${docState.valor_evento || '500$ (ciente)'}
                 preview.alt = appUiText('image.alt');
                 preview.loading = 'lazy';
                 preview.src = item.image;
-                preview.style.cssText = 'display:block; max-width:100%; max-height:160px; object-fit:contain;';
+                preview.style.cssText = 'display:block; max-width:100%; max-height:160px; object-fit:contain; cursor:zoom-in;';
+                preview.tabIndex = 0;
+                preview.setAttribute('role', 'button');
+                preview.dataset.i18nTitle = 'image.view';
+                preview.title = appUiText('image.view');
+                // O Dock vive em outro documento (popup/PiP): o clique abre o visualizador ali e não copia o card.
+                preview.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); openImageViewer(preview); });
+                preview.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openImageViewer(preview); }
+                });
                 card.appendChild(preview);
             }
             card.appendChild(pinBtn);
